@@ -156,7 +156,7 @@ body {
 
 .nexa-btn {
   position: relative;
-  border: 1px solid rgba(255, 255, 255, 0.28);
+  border: 1.5px solid rgba(255, 255, 255, 0.28);
   border-radius: 14px;
   padding: 0.92rem 1.85rem;
   font-weight: 700;
@@ -164,26 +164,35 @@ body {
   cursor: pointer;
   background: linear-gradient(
     115deg,
-    var(--teal) 0%,
-    var(--gold) 48%,
-    var(--pink) 85%,
-    var(--violet) 100%
+    rgba(45, 226, 201, 0.22) 0%,
+    rgba(245, 184, 61, 0.2) 48%,
+    rgba(255, 77, 141, 0.22) 85%,
+    rgba(123, 92, 255, 0.26) 100%
   );
-  color: #06081a;
+  backdrop-filter: blur(14px);
+  -webkit-backdrop-filter: blur(14px);
+  color: #f3f1ff;
   box-shadow:
-    0 8px 28px rgba(45, 226, 201, 0.28),
-    0 4px 22px rgba(255, 77, 141, 0.24),
-    inset 0 1px 0 rgba(255, 255, 255, 0.45);
-  transition: transform 0.22s ease, box-shadow 0.22s ease, filter 0.22s ease;
+    0 8px 28px rgba(45, 226, 201, 0.2),
+    0 4px 22px rgba(255, 77, 141, 0.18),
+    inset 0 1px 0 rgba(255, 255, 255, 0.3);
+  transition: transform 0.22s ease, box-shadow 0.22s ease, background 0.22s ease, border-color 0.22s ease;
 }
 
 .nexa-btn:hover {
   transform: translateY(-2px) scale(1.03);
-  filter: brightness(1.06);
+  border-color: rgba(245, 184, 61, 0.65);
+  background: linear-gradient(
+    115deg,
+    rgba(45, 226, 201, 0.34) 0%,
+    rgba(245, 184, 61, 0.3) 48%,
+    rgba(255, 77, 141, 0.34) 85%,
+    rgba(123, 92, 255, 0.38) 100%
+  );
   box-shadow:
-    0 12px 36px rgba(45, 226, 201, 0.45),
-    0 6px 30px rgba(255, 77, 141, 0.36),
-    inset 0 1px 0 rgba(255, 255, 255, 0.6);
+    0 12px 36px rgba(45, 226, 201, 0.35),
+    0 6px 30px rgba(255, 77, 141, 0.28),
+    inset 0 1px 0 rgba(255, 255, 255, 0.45);
 }
 
 .nexa-btn:active {
@@ -207,17 +216,19 @@ body {
   padding: 0.85rem 1.5rem;
   font-weight: 600;
   cursor: pointer;
-  background: rgba(11, 14, 40, 0.82);
+  background: rgba(255, 255, 255, 0.06);
+  backdrop-filter: blur(12px);
+  -webkit-backdrop-filter: blur(12px);
   color: var(--text);
   border: 1px solid rgba(255, 255, 255, 0.18);
-  box-shadow: 0 4px 16px rgba(0, 0, 0, 0.28);
+  box-shadow: none;
   transition: transform 0.2s, border-color 0.2s, background-color 0.2s;
 }
 
 .nexa-btn-ghost:hover {
   transform: translateY(-1px);
   border-color: var(--teal);
-  background: rgba(20, 25, 62, 0.92);
+  background: rgba(255, 255, 255, 0.12);
 }
 
 /* Reveal stagger when section is active */

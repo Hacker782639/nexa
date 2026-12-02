@@ -29,13 +29,13 @@ export function TopBar({
   onGoHome,
 }: TopBarProps) {
   return (
-    <header className="fixed inset-x-0 top-0 z-20 border-b border-white/10 bg-[#06081a]/88 backdrop-blur-xl">
-      <div className="mx-auto flex items-center justify-between gap-3 px-4 py-2.5 sm:px-6">
+    <header className="fixed inset-x-0 top-0 z-20 pointer-events-none">
+      <div className="mx-auto flex items-center justify-between gap-3 px-4 py-3 sm:px-6">
         {/* Left Brand */}
         <button
           type="button"
           onClick={onGoHome}
-          className="flex items-baseline gap-3 text-left cursor-pointer bg-transparent border-0 p-0 focus-visible:rounded-md"
+          className="pointer-events-auto flex items-baseline gap-3 text-left cursor-pointer bg-transparent border-0 p-0 focus-visible:rounded-md"
         >
           <b className="font-display text-base sm:text-lg tracking-[0.2em] text-[#F3F1FF]">
             NEXA
@@ -45,8 +45,8 @@ export function TopBar({
           </span>
         </button>
 
-        {/* Right Reformatted Utility Cluster (sharp reduced border radius) */}
-        <div className="flex items-center gap-1.5 rounded-lg border border-white/12 bg-[#0b0e28]/90 p-1 shadow-[0_6px_20px_rgba(0,0,0,0.4)]">
+        {/* Right Reformatted Utility Cluster (sharp reduced border radius, transparent glass) */}
+        <div className="pointer-events-auto flex items-center gap-1.5 rounded-lg border border-white/14 bg-white/5 p-1 backdrop-blur-md">
           <div
             title={
               liveAvailable

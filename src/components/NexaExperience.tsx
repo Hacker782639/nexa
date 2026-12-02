@@ -579,10 +579,10 @@ export function NexaExperience() {
         ))}
       </nav>
 
-      {/* Bottom Floating Dark Glass Nav Bar (#tabs) */}
+      {/* Bottom Floating Transparent Nav Bar (#tabs) */}
       <nav
         aria-label="Sections"
-        className="fixed bottom-[calc(14px+env(safe-area-inset-bottom,0px))] left-1/2 z-20 flex max-w-[96vw] -translate-x-1/2 gap-1 overflow-x-auto rounded-2xl border border-white/14 bg-[#06081a]/90 p-1.5 shadow-[0_12px_36px_rgba(0,0,0,0.65)] backdrop-blur-xl"
+        className="fixed bottom-[calc(14px+env(safe-area-inset-bottom,0px))] left-1/2 z-20 flex max-w-[96vw] -translate-x-1/2 gap-1 overflow-x-auto rounded-2xl border border-white/16 bg-white/5 p-1.5 backdrop-blur-md"
       >
         {SECTIONS.map((s) => {
           const isOn = activeSection === s.id;
@@ -596,8 +596,8 @@ export function NexaExperience() {
               onClick={() => scrollToSection(s.id)}
               className={`cursor-pointer whitespace-nowrap rounded-xl px-3.5 py-1.5 text-xs sm:text-sm font-semibold transition-all ${
                 isOn
-                  ? "bg-gradient-to-r from-[#2DE2C9] via-[#F5B83D] to-[#FF4D8D] text-[#05061a] shadow-[0_0_20px_rgba(45,226,201,0.35)]"
-                  : "bg-transparent text-[#B4B1D6] hover:bg-white/6 hover:text-white"
+                  ? "border border-white/25 bg-gradient-to-r from-[#2DE2C9]/30 via-[#F5B83D]/25 to-[#FF4D8D]/30 text-[#F3F1FF] shadow-[0_0_18px_rgba(45,226,201,0.22)]"
+                  : "border border-transparent bg-transparent text-[#B4B1D6] hover:bg-white/8 hover:text-white"
               }`}
             >
               {s.name}
