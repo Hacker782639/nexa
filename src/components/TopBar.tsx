@@ -41,14 +41,14 @@ export function TopBar({
 }: TopBarProps) {
   return (
     <header className="fixed inset-x-0 top-0 z-20 pointer-events-none">
-      <div className="mx-auto flex items-center justify-between gap-2 px-3 py-2.5 sm:px-6">
+      <div className="mx-auto flex items-center justify-between gap-1.5 px-2.5 py-2.5 sm:px-6">
         {/* Left Brand */}
         <button
           type="button"
           onClick={onGoHome}
-          className="pointer-events-auto flex items-baseline gap-3 text-left cursor-pointer bg-transparent border-0 p-0 focus-visible:rounded-md"
+          className="pointer-events-auto flex items-baseline gap-3 text-left cursor-pointer bg-transparent border-0 p-0 focus-visible:rounded-md shrink-0"
         >
-          <b className="font-display text-base sm:text-lg tracking-[0.2em] text-[#F3F1FF]">
+          <b className="font-display text-sm sm:text-lg tracking-[0.18em] text-[#F3F1FF]">
             NEXA
           </b>
           <span className="hidden lg:inline text-xs sm:text-sm text-[#B4B1D6]">
@@ -78,9 +78,9 @@ export function TopBar({
             <span>{liveAvailable ? "Gemini Live" : "Demo Studio"}</span>
           </div>
 
-          <div className="inline-flex h-7 items-center gap-1 rounded-md border border-white/12 bg-white/5 px-2 text-xs text-[#F3F1FF]">
-            <UserCheck className="h-3.5 w-3.5 text-[#F5B83D]" />
-            <span className="max-w-[66px] sm:max-w-[105px] truncate font-semibold">
+          <div className="inline-flex h-7 items-center gap-1 rounded-md border border-white/12 bg-white/5 px-1.5 sm:px-2 text-xs text-[#F3F1FF]">
+            <UserCheck className="h-3.5 w-3.5 text-[#F5B83D] shrink-0" />
+            <span className="max-w-[50px] sm:max-w-[105px] truncate font-semibold">
               {visitorName ?? "Guest"}
             </span>
           </div>

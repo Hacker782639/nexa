@@ -199,7 +199,12 @@ export function NexaExperience() {
   const handleSendRef = useRef<(text: string) => void>(() => {});
   const wheelAccumRef = useRef(0);
   const navLockUntilRef = useRef(0);
-  const touchStartYRef = useRef<number | null>(null);
+  const touchStartRef = useRef<{
+    y: number;
+    scrollableEl: HTMLElement | null;
+    startedAtTop: boolean;
+    startedAtBottom: boolean;
+  } | null>(null);
 
   useEffect(() => {
     lastActivityRef.current = Date.now();
@@ -617,21 +622,43 @@ export function NexaExperience() {
   };
 
   const handleTouchStart = (e: React.TouchEvent<HTMLElement>) => {
-    touchStartYRef.current = e.touches[0]?.clientY ?? null;
+    const y = e.touches[0]?.clientY;
+    if (y === undefined) return;
+    const scrollable = (e.target as HTMLElement | null)?.closest(
+      ".nexa-scroll"
+    ) as HTMLElement | null;
+    const canScroll = Boolean(
+      scrollable && scrollable.scrollHeight > scrollable.clientHeight + 2
+    );
+    touchStartRef.current = {
+      y,
+      scrollableEl: canScroll ? scrollable : null,
+      startedAtTop: scrollable ? scrollable.scrollTop <= 2 : true,
+      startedAtBottom: scrollable
+        ? scrollable.scrollTop + scrollable.clientHeight >=
+          scrollable.scrollHeight - 2
+        : true,
+    };
   };
 
   const handleTouchEnd = (e: React.TouchEvent<HTMLElement>) => {
-    if (touchStartYRef.current === null) return;
+    const start = touchStartRef.current;
+    touchStartRef.current = null;
+    if (!start) return;
     if (guideOpen || storyModal.open || selectedArtwork) return;
     if (Date.now() < navLockUntilRef.current) return;
 
-    const endY = e.changedTouches[0]?.clientY ?? touchStartYRef.current;
-    const diff = touchStartYRef.current - endY;
-    touchStartYRef.current = null;
+    const endY = e.changedTouches[0]?.clientY ?? start.y;
+    const diff = start.y - endY;
+    if (Math.abs(diff) < 85) return;
 
-    if (Math.abs(diff) >= 85) {
-      stepSection(diff > 0 ? 1 : -1);
+    // If user swiped inside an inner scrollable box (#chat, #books, #gallery) that wasn't at its edge, don't flip page
+    if (start.scrollableEl) {
+      if (diff > 0 && !start.startedAtBottom) return;
+      if (diff < 0 && !start.startedAtTop) return;
     }
+
+    stepSection(diff > 0 ? 1 : -1);
   };
 
   // Keyboard shortcuts
@@ -730,7 +757,7 @@ export function NexaExperience() {
               aria-label={s.name}
               aria-current={isOn ? "page" : undefined}
               onClick={() => goToSection(s.id)}
-              className={`cursor-pointer inline-flex items-center gap-1.5 rounded-lg px-2.5 py-1.5 text-[11px] font-semibold transition-all ${
+              className={`cursor-pointer inline-flex items-center gap-1.5 rounded-lg px-2 sm:px-2.5 py-1.5 text-[11px] font-semibold transition-all ${
                 isOn
                   ? "border border-white/25 bg-gradient-to-r from-[#2DE2C9]/28 via-[#F5B83D]/22 to-[#FF4D8D]/28 text-white shadow-[0_0_14px_rgba(45,226,201,0.2)]"
                   : "border border-transparent bg-transparent text-[#B4B1D6] hover:bg-white/8 hover:text-white"
@@ -801,7 +828,7 @@ export function NexaExperience() {
             <div
               ref={chatScrollRef}
               aria-live="polite"
-              className="nexa-glass nexa-scroll rv flex h-[min(32dvh,290px)] w-full max-w-[740px] flex-col gap-3 overflow-y-auto p-4 sm:p-5 text-left"
+              className="nexa-glass nexa-scroll rv flex flex-1 min-h-[120px] max-h-[min(32dvh,290px)] w-full max-w-[740px] flex-col gap-3 overflow-y-auto p-3.5 sm:p-5 text-left"
             >
               {messages.map((msg) => (
                 <div
@@ -960,7 +987,7 @@ export function NexaExperience() {
               Describe a world or paste a poem. Watch it turn into a picture.
             </p>
 
-            <div className="rv relative w-full max-w-[min(100%,510px,48dvh)] aspect-[3/2]">
+            <div className="rv relative w-full max-w-[min(100%,480px,36dvh)] sm:max-w-[min(100%,510px,46dvh)] aspect-[3/2]">
               <canvas
                 ref={artCanvasRef}
                 width={600}
@@ -1045,8 +1072,8 @@ export function NexaExperience() {
               </button>
             </form>
 
-            <div className="rv flex w-full max-w-[700px] flex-wrap justify-center gap-2">
-              {ART_CHIPS.map((chip) => (
+            <div className="rv flex w-full max-w-[700px] flex-wrap justify-center gap-1.5 sm:gap-2">
+              {ART_CHIPS.map((chip, idx) => (
                 <button
                   key={chip}
                   type="button"
@@ -1054,7 +1081,9 @@ export function NexaExperience() {
                     setArtPrompt(chip);
                     void paintArtwork(chip, true);
                   }}
-                  className="cursor-pointer rounded-full border border-white/16 bg-white/7 px-3.5 py-1.5 text-xs sm:text-sm text-[#F3F1FF] transition-colors hover:border-[#2DE2C9]"
+                  className={`cursor-pointer rounded-full border border-white/16 bg-white/7 px-3 sm:px-3.5 py-1 sm:py-1.5 text-[11px] sm:text-sm text-[#F3F1FF] transition-colors hover:border-[#2DE2C9] ${
+                    idx >= 2 ? "hidden sm:inline-flex" : ""
+                  }`}
                 >
                   {chip}
                 </button>
