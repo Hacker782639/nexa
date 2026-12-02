@@ -9,6 +9,210 @@ function svgToDataUrl(svg: string): string {
   return `data:image/svg+xml;utf8,${encodeURIComponent(svg)}`;
 }
 
+export interface ArtimindSlide {
+  id: string;
+  title: string;
+  style: string;
+  prompt: string;
+  imageUrl: string;
+}
+
+export const ARTIMIND_SLIDESHOW: ArtimindSlide[] = [
+  {
+    id: "slide-floating-city",
+    title: "Floating Eco-City 2100",
+    style: "Afrofuturism",
+    prompt: "A city in 2100 where buildings float, solar trees glow, and cars fly",
+    imageUrl: svgToDataUrl(`
+      <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 800 500">
+        <defs>
+          <linearGradient id="s1bg" x1="0" y1="0" x2="1" y2="1">
+            <stop offset="0%" stop-color="#070a24"/>
+            <stop offset="55%" stop-color="#13294b"/>
+            <stop offset="100%" stop-color="#2c1654"/>
+          </linearGradient>
+          <radialGradient id="s1sun" cx="72%" cy="28%" r="42%">
+            <stop offset="0%" stop-color="#fde047" stop-opacity="0.9"/>
+            <stop offset="45%" stop-color="#ff4d8d" stop-opacity="0.35"/>
+            <stop offset="100%" stop-color="#070a24" stop-opacity="0"/>
+          </radialGradient>
+        </defs>
+        <rect width="800" height="500" fill="url(#s1bg)"/>
+        <rect width="800" height="500" fill="url(#s1sun)"/>
+        <circle cx="585" cy="135" r="74" fill="#fde047" opacity="0.9"/>
+        <circle cx="140" cy="70" r="2.2" fill="#fff"/>
+        <circle cx="240" cy="48" r="2.5" fill="#2de2c9"/>
+        <circle cx="420" cy="82" r="2" fill="#f5b83d"/>
+        <path d="M0 390 Q240 350 480 385 T800 365 L800 500 L0 500 Z" fill="#06162e"/>
+        <!-- Floating towers -->
+        <g>
+          <rect x="130" y="160" width="84" height="170" rx="16" fill="#0d1438" stroke="#2de2c9" stroke-width="3"/>
+          <rect x="255" y="100" width="102" height="220" rx="20" fill="#0f1742" stroke="#f5b83d" stroke-width="3.5"/>
+          <rect x="395" y="140" width="88" height="180" rx="18" fill="#0d1438" stroke="#ff4d8d" stroke-width="3"/>
+          <ellipse cx="172" cy="348" rx="60" ry="11" fill="#2de2c9" opacity="0.45"/>
+          <ellipse cx="306" cy="338" rx="70" ry="12" fill="#f5b83d" opacity="0.48"/>
+          <ellipse cx="439" cy="336" rx="60" ry="11" fill="#ff4d8d" opacity="0.45"/>
+          <line x1="282" y1="145" x2="330" y2="145" stroke="#2de2c9" stroke-width="4" stroke-linecap="round"/>
+          <line x1="282" y1="175" x2="330" y2="175" stroke="#f5b83d" stroke-width="4" stroke-linecap="round"/>
+          <line x1="282" y1="205" x2="330" y2="205" stroke="#ff4d8d" stroke-width="4" stroke-linecap="round"/>
+        </g>
+        <!-- Electric solar tree -->
+        <path d="M650 415 L650 280" stroke="#f5b83d" stroke-width="10" stroke-linecap="round"/>
+        <circle cx="650" cy="245" r="64" fill="#2de2c9" opacity="0.24"/>
+        <circle cx="650" cy="245" r="40" fill="#2de2c9" opacity="0.58" stroke="#fde047" stroke-width="2.5"/>
+        <path d="M642 226 L658 244 L644 247 L656 268" fill="none" stroke="#fef08a" stroke-width="4" stroke-linecap="round"/>
+        <!-- Flying cars -->
+        <path d="M75 110 Q275 82 470 118 T735 90" fill="none" stroke="#2de2c9" stroke-width="2.5" stroke-dasharray="10 8" opacity="0.72"/>
+        <ellipse cx="215" cy="99" rx="28" ry="9" fill="#ff4d8d"/>
+        <ellipse cx="215" cy="96" rx="14" ry="5" fill="#e0f2fe"/>
+        <ellipse cx="520" cy="112" rx="25" ry="8" fill="#2de2c9"/>
+        <ellipse cx="520" cy="109" rx="12" ry="4" fill="#fef3c7"/>
+      </svg>
+    `),
+  },
+  {
+    id: "slide-glowing-baobab",
+    title: "Starlight Baobab Sanctuary",
+    style: "Magical Realism",
+    prompt: "A baobab tree that glows at night with golden fireflies",
+    imageUrl: svgToDataUrl(`
+      <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 800 500">
+        <defs>
+          <linearGradient id="s2bg" x1="0" y1="0" x2="0" y2="1">
+            <stop offset="0%" stop-color="#05081f"/>
+            <stop offset="60%" stop-color="#171447"/>
+            <stop offset="100%" stop-color="#0e3a4c"/>
+          </linearGradient>
+          <radialGradient id="s2treeGlow" cx="50%" cy="46%" r="48%">
+            <stop offset="0%" stop-color="#2de2c9" stop-opacity="0.58"/>
+            <stop offset="50%" stop-color="#f5b83d" stop-opacity="0.22"/>
+            <stop offset="100%" stop-color="#05081f" stop-opacity="0"/>
+          </radialGradient>
+        </defs>
+        <rect width="800" height="500" fill="url(#s2bg)"/>
+        <rect width="800" height="500" fill="url(#s2treeGlow)"/>
+        <circle cx="620" cy="115" r="56" fill="#fef08a" opacity="0.86"/>
+        <path d="M0 390 Q400 345 800 390 L800 500 L0 500 Z" fill="#091a2a"/>
+        <!-- Glowing Baobab -->
+        <path d="M350 395 C358 295 344 225 315 182 C365 190 395 162 405 130 C425 165 462 190 505 180 C468 228 446 298 455 395 Z" fill="#181226" stroke="#f5b83d" stroke-width="2.5"/>
+        <ellipse cx="405" cy="168" rx="185" ry="76" fill="#0f3d4c" opacity="0.86" stroke="#2de2c9" stroke-width="2.5"/>
+        <ellipse cx="330" cy="178" rx="95" ry="48" fill="#155e63" opacity="0.72"/>
+        <ellipse cx="478" cy="175" rx="95" ry="48" fill="#155e63" opacity="0.72"/>
+        <!-- Fireflies -->
+        <circle cx="240" cy="240" r="5" fill="#fde047"/>
+        <circle cx="290" cy="140" r="4" fill="#2de2c9"/>
+        <circle cx="495" cy="125" r="5.5" fill="#fde047"/>
+        <circle cx="565" cy="235" r="4.5" fill="#ff4d8d"/>
+        <circle cx="385" cy="260" r="4" fill="#2de2c9"/>
+        <circle cx="440" cy="285" r="5" fill="#fde047"/>
+      </svg>
+    `),
+  },
+  {
+    id: "slide-moon-market",
+    title: "Market on the Moon",
+    style: "Cosmic Heritage",
+    prompt: "A vibrant African night market on the moon under Earthrise",
+    imageUrl: svgToDataUrl(`
+      <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 800 500">
+        <rect width="800" height="500" fill="#050718"/>
+        <!-- Earthrise -->
+        <circle cx="620" cy="125" r="78" fill="#0ea5e9"/>
+        <path d="M575 95 Q615 80 650 110 Q630 145 588 138 Z" fill="#2de2c9" opacity="0.85"/>
+        <path d="M625 140 Q665 135 675 168 Q640 185 618 160 Z" fill="#10b981" opacity="0.8"/>
+        <circle cx="620" cy="125" r="88" fill="none" stroke="#2de2c9" stroke-width="2" opacity="0.4"/>
+        <!-- Lunar surface -->
+        <path d="M0 360 Q390 315 800 365 L800 500 L0 500 Z" fill="#1e2246"/>
+        <ellipse cx="145" cy="435" rx="68" ry="18" fill="#121533"/>
+        <ellipse cx="645" cy="440" rx="82" ry="20" fill="#121533"/>
+        <!-- Market canopy stalls with glowing lanterns -->
+        <path d="M120 265 L280 265 L300 365 L100 365 Z" fill="#0f172a" stroke="#f5b83d" stroke-width="3"/>
+        <path d="M110 265 Q200 220 290 265 Z" fill="#ff4d8d"/>
+        <path d="M350 250 L530 250 L550 365 L330 365 Z" fill="#0f172a" stroke="#2de2c9" stroke-width="3"/>
+        <path d="M340 250 Q440 205 540 250 Z" fill="#f5b83d"/>
+        <!-- Hanging glowing lanterns -->
+        <line x1="115" y1="220" x2="545" y2="210" stroke="#94a3b8" stroke-width="2"/>
+        <circle cx="170" cy="230" r="10" fill="#fde047"/>
+        <circle cx="255" cy="226" r="10" fill="#2de2c9"/>
+        <circle cx="365" cy="222" r="10" fill="#ff4d8d"/>
+        <circle cx="465" cy="220" r="10" fill="#fde047"/>
+      </svg>
+    `),
+  },
+  {
+    id: "slide-river-music",
+    title: "River Made of Music",
+    style: "Poetic Art",
+    prompt: "A river made of golden music notes flowing through a starry twilight city",
+    imageUrl: svgToDataUrl(`
+      <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 800 500">
+        <defs>
+          <linearGradient id="s4bg" x1="0" y1="0" x2="1" y2="1">
+            <stop offset="0%" stop-color="#0b0824"/>
+            <stop offset="60%" stop-color="#241142"/>
+            <stop offset="100%" stop-color="#0d2942"/>
+          </linearGradient>
+          <linearGradient id="s4riv" x1="0" y1="0" x2="1" y2="1">
+            <stop offset="0%" stop-color="#2de2c9"/>
+            <stop offset="50%" stop-color="#f5b83d"/>
+            <stop offset="100%" stop-color="#ff4d8d"/>
+          </linearGradient>
+        </defs>
+        <rect width="800" height="500" fill="url(#s4bg)"/>
+        <!-- Skyline -->
+        <rect x="80" y="130" width="60" height="150" rx="8" fill="#0f172a" stroke="#7b5cff" stroke-width="2"/>
+        <rect x="165" y="95" width="75" height="185" rx="10" fill="#0f172a" stroke="#2de2c9" stroke-width="2"/>
+        <rect x="550" y="110" width="70" height="170" rx="10" fill="#0f172a" stroke="#f5b83d" stroke-width="2"/>
+        <rect x="645" y="145" width="65" height="135" rx="8" fill="#0f172a" stroke="#ff4d8d" stroke-width="2"/>
+        <!-- Flowing musical river -->
+        <path d="M-20 380 C180 280 340 430 530 330 C650 265 740 310 820 270 L820 500 L-20 500 Z" fill="url(#s4riv)" opacity="0.32"/>
+        <path d="M0 390 C190 295 350 435 540 340 C660 280 740 315 800 285" fill="none" stroke="url(#s4riv)" stroke-width="6"/>
+        <path d="M0 420 C190 325 350 465 540 370 C660 310 740 345 800 315" fill="none" stroke="#fde047" stroke-width="3" stroke-dasharray="12 10"/>
+        <!-- Floating musical notes -->
+        <g fill="#fde047">
+          <circle cx="220" cy="315" r="10"/>
+          <rect x="227" y="270" width="4" height="45"/>
+          <rect x="227" y="270" width="20" height="7"/>
+          <circle cx="430" cy="360" r="11" fill="#2de2c9"/>
+          <rect x="438" y="312" width="4" height="48" fill="#2de2c9"/>
+          <circle cx="615" cy="288" r="10" fill="#ff4d8d"/>
+          <rect x="622" y="242" width="4" height="46" fill="#ff4d8d"/>
+        </g>
+      </svg>
+    `),
+  },
+  {
+    id: "slide-sky-library",
+    title: "Cloud Library of Tomorrow",
+    style: "Storybook Sci-Fi",
+    prompt: "A solar-powered library floating above emerald clouds at sunrise",
+    imageUrl: svgToDataUrl(`
+      <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 800 500">
+        <defs>
+          <linearGradient id="s5bg" x1="0" y1="0" x2="0" y2="1">
+            <stop offset="0%" stop-color="#090c26"/>
+            <stop offset="55%" stop-color="#192a56"/>
+            <stop offset="100%" stop-color="#2de2c9"/>
+          </linearGradient>
+        </defs>
+        <rect width="800" height="500" fill="url(#s5bg)"/>
+        <circle cx="400" cy="145" r="95" fill="#fde047" opacity="0.88"/>
+        <!-- Emerald clouds -->
+        <ellipse cx="180" cy="410" rx="180" ry="55" fill="#0d4a4f" opacity="0.82"/>
+        <ellipse cx="440" cy="430" rx="220" ry="60" fill="#0d4a4f" opacity="0.88"/>
+        <ellipse cx="670" cy="405" rx="160" ry="50" fill="#115e59" opacity="0.82"/>
+        <!-- Floating Library Dome -->
+        <path d="M235 330 L235 200 Q400 95 565 200 L565 330 Z" fill="#0d1336" stroke="#f5b83d" stroke-width="4"/>
+        <path d="M325 330 L325 245 Q400 190 475 245 L475 330 Z" fill="#070a1f" stroke="#2de2c9" stroke-width="3"/>
+        <ellipse cx="400" cy="342" rx="185" ry="18" fill="#2de2c9" opacity="0.4"/>
+        <!-- Orbiting holographic books -->
+        <rect x="125" y="165" width="70" height="48" rx="6" transform="rotate(-14 160 189)" fill="#ff4d8d" stroke="#fde047" stroke-width="2.5"/>
+        <rect x="605" y="155" width="70" height="48" rx="6" transform="rotate(14 640 179)" fill="#2de2c9" stroke="#fff" stroke-width="2.5"/>
+      </svg>
+    `),
+  },
+];
+
 export const CURATED_FOLKTALES: FolktaleStory[] = [
   {
     id: "tortoise-magic-drum",

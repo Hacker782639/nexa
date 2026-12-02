@@ -15,6 +15,7 @@ import {
   Sparkles,
   X,
 } from "lucide-react";
+import { ArtimindSlideshow } from "@/components/ArtimindSlideshow";
 import { GuideDialog } from "@/components/GuideDialog";
 import { NexaRobot } from "@/components/NexaRobot";
 import { ParticleBackdrop } from "@/components/ParticleBackdrop";
@@ -149,6 +150,7 @@ export function NexaExperience() {
   // ARTIMIND state
   const [artPrompt, setArtPrompt] = useState(ART_CHIPS[0]);
   const [isPainting, setIsPainting] = useState(false);
+  const [hasCreatedArt, setHasCreatedArt] = useState(false);
   const [gallery, setGallery] = useState<GalleryArtwork[]>([]);
   const [selectedArtwork, setSelectedArtwork] = useState<GalleryArtwork | null>(
     null
@@ -273,6 +275,7 @@ export function NexaExperience() {
       if (!ctx) return;
 
       lastActivityRef.current = Date.now();
+      setHasCreatedArt(true);
       setIsPainting(true);
       setExpression("imagining");
 
@@ -372,10 +375,7 @@ export function NexaExperience() {
     [artPrompt, liveAvailable, visitorName]
   );
 
-  useEffect(() => {
-    void paintArtwork(ART_CHIPS[0], false);
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, []);
+  // Initial canvas starts hidden behind the ARTIMIND inspiration slideshow until user paints
 
   const handleSendMessage = useCallback(
     async (rawText: string) => {
@@ -485,6 +485,7 @@ export function NexaExperience() {
     setVisitorName(null);
     setInteractionId(null);
     setMessages([]);
+    setHasCreatedArt(false);
     greetedRef.current = false;
     setExpression("welcoming");
     lastActivityRef.current = Date.now();
@@ -890,8 +891,27 @@ export function NexaExperience() {
                 width={600}
                 height={400}
                 aria-label="Your artwork"
-                className="h-full w-full rounded-[22px] border border-white/16 bg-[#0d1030] shadow-2xl"
+                className={`h-full w-full rounded-[22px] border border-white/16 bg-[#0d1030] shadow-2xl ${
+                  hasCreatedArt ? "block" : "hidden"
+                }`}
               />
+              {!hasCreatedArt && (
+                <ArtimindSlideshow
+                  onUsePrompt={(prompt) => {
+                    setArtPrompt(prompt);
+                    void paintArtwork(prompt, true);
+                  }}
+                />
+              )}
+              {hasCreatedArt && !isPainting && (
+                <button
+                  type="button"
+                  onClick={() => setHasCreatedArt(false)}
+                  className="cursor-pointer absolute right-3 top-3 rounded-md border border-white/20 bg-[#080A1F]/70 px-2.5 py-1 text-[11px] font-semibold text-[#F3F1FF] backdrop-blur-md transition-colors hover:border-[#2DE2C9]"
+                >
+                  View Showcase
+                </button>
+              )}
               {isPainting && (
                 <div className="absolute inset-0 flex items-center justify-center rounded-[22px] bg-[#080A1F]/70 backdrop-blur-sm">
                   <span className="inline-flex items-center gap-2 font-display text-base text-[#2DE2C9]">
