@@ -1,0 +1,106 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 800 450">
+  <defs>
+    <linearGradient id="bgAuth" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0%" stop-color="#07091f"/>
+      <stop offset="55%" stop-color="#15133a"/>
+      <stop offset="100%" stop-color="#22132f"/>
+    </linearGradient>
+    <radialGradient id="lampCone" cx="68%" cy="46%" r="58%">
+      <stop offset="0%" stop-color="#fde68a" stop-opacity="0.72"/>
+      <stop offset="45%" stop-color="#f5b83d" stop-opacity="0.28"/>
+      <stop offset="100%" stop-color="#f5b83d" stop-opacity="0"/>
+    </radialGradient>
+    <radialGradient id="bookGlow" cx="44%" cy="76%" r="42%">
+      <stop offset="0%" stop-color="#2de2c9" stop-opacity="0.55"/>
+      <stop offset="45%" stop-color="#ff4d8d" stop-opacity="0.22"/>
+      <stop offset="100%" stop-color="#080a1f" stop-opacity="0"/>
+    </radialGradient>
+    <linearGradient id="quillStream" x1="0" y1="1" x2="1" y2="0">
+      <stop offset="0%" stop-color="#f5b83d"/>
+      <stop offset="50%" stop-color="#ff4d8d"/>
+      <stop offset="100%" stop-color="#2de2c9"/>
+    </linearGradient>
+  </defs>
+
+  <rect width="800" height="450" fill="url(#bgAuth)"/>
+
+  <!-- Twilight arched library window -->
+  <path d="M510 340 L510 130 Q595 55 680 130 L680 340 Z" fill="#09102e" stroke="#2d356b" stroke-width="4"/>
+  <line x1="595" y1="80" x2="595" y2="340" stroke="#232a57" stroke-width="3"/>
+  <line x1="510" y1="210" x2="680" y2="210" stroke="#232a57" stroke-width="3"/>
+  <circle cx="635" cy="145" r="24" fill="#fef3c7" opacity="0.88"/>
+  <circle cx="545" cy="135" r="2.2" fill="#fff"/>
+  <circle cx="565" cy="175" r="1.8" fill="#2de2c9"/>
+  <circle cx="655" cy="185" r="2" fill="#f5b83d"/>
+
+  <!-- Bookshelf silhouettes on left -->
+  <rect x="28" y="38" width="185" height="330" rx="8" fill="#0d0f28" stroke="#1f254f" stroke-width="2"/>
+  <g fill="#1b2149">
+    <rect x="44" y="62" width="20" height="68" rx="2"/>
+    <rect x="68" y="54" width="24" height="76" rx="2" fill="#2a2047"/>
+    <rect x="96" y="68" width="18" height="62" rx="2"/>
+    <rect x="118" y="58" width="22" height="72" rx="2" fill="#18344b"/>
+    <rect x="145" y="65" width="26" height="65" rx="2"/>
+    <rect x="44" y="168" width="24" height="70" rx="2" fill="#2b1e3b"/>
+    <rect x="72" y="160" width="20" height="78" rx="2"/>
+    <rect x="96" y="172" width="24" height="66" rx="2" fill="#1b3b4b"/>
+    <rect x="125" y="164" width="20" height="74" rx="2"/>
+    <rect x="150" y="158" width="28" height="80" rx="2" fill="#3a281d"/>
+  </g>
+  <line x1="34" y1="132" x2="206" y2="132" stroke="#362857" stroke-width="4"/>
+  <line x1="34" y1="240" x2="206" y2="240" stroke="#362857" stroke-width="4"/>
+
+  <!-- Warm lamp glow & book magic -->
+  <rect width="800" height="450" fill="url(#lampCone)"/>
+  <rect width="800" height="450" fill="url(#bookGlow)"/>
+
+  <!-- Wooden Study Desk -->
+  <rect x="0" y="348" width="800" height="102" fill="#191019"/>
+  <line x1="0" y1="348" x2="800" y2="348" stroke="#f5b83d" stroke-opacity="0.35" stroke-width="2"/>
+
+  <!-- Young Scholar Silhouette leaning in awe -->
+  <path d="M165 360 C175 280 210 245 258 242 C295 240 322 268 332 308 L352 350 L165 350 Z" fill="#0b0d24"/>
+  <circle cx="264" cy="198" r="40" fill="#0b0d24"/>
+  <!-- Warm rim light on face -->
+  <path d="M294 176 Q307 198 292 222" fill="none" stroke="#f5b83d" stroke-width="3.5" opacity="0.85" stroke-linecap="round"/>
+
+  <!-- Brass Desk Lamp -->
+  <path d="M640 348 L675 348 L665 335 L650 335 Z" fill="#b45309"/>
+  <path d="M658 335 L658 215 Q658 188 618 192" fill="none" stroke="#d97706" stroke-width="6" stroke-linecap="round"/>
+  <path d="M582 212 L642 212 L628 182 L596 182 Z" fill="#f59e0b" stroke="#fde68a" stroke-width="2"/>
+  <ellipse cx="612" cy="214" rx="22" ry="6" fill="#fef3c7"/>
+
+  <!-- Open Illuminated Classic Book + Fountain Pen -->
+  <path d="M312 346 Q378 320 422 344 Q466 320 532 346 L520 366 Q466 346 422 368 Q378 346 324 366 Z" fill="#fef3c7" stroke="#f5b83d" stroke-width="2.5"/>
+  <path d="M422 344 L422 368" stroke="#d97706" stroke-width="2"/>
+  <!-- Fountain pen nib resting beside book -->
+  <line x1="548" y1="358" x2="602" y2="338" stroke="#f5b83d" stroke-width="4" stroke-linecap="round"/>
+
+  <!-- Rising poetic light swirls & constellations -->
+  <path d="M418 334 C380 260 475 210 420 135 C382 85 450 48 495 28" fill="none" stroke="url(#quillStream)" stroke-width="3.5" stroke-dasharray="9 7" opacity="0.88">
+    <animate attributeName="stroke-dashoffset" from="0" to="-32" dur="3.5s" repeatCount="indefinite"/>
+  </path>
+  <path d="M430 334 C490 275 375 225 462 155 C512 115 470 72 412 45" fill="none" stroke="#2de2c9" stroke-width="2.2" opacity="0.6" stroke-dasharray="5 9">
+    <animate attributeName="stroke-dashoffset" from="0" to="28" dur="4.5s" repeatCount="indefinite"/>
+  </path>
+
+  <!-- Floating luminous embers / words -->
+  <g>
+    <circle cx="395" cy="265" r="4" fill="#fde68a">
+      <animate attributeName="cy" values="270;245;270" dur="3.6s" repeatCount="indefinite"/>
+      <animate attributeName="opacity" values="0.5;1;0.5" dur="3.6s" repeatCount="indefinite"/>
+    </circle>
+    <circle cx="468" cy="215" r="5" fill="#ff4d8d">
+      <animate attributeName="cy" values="222;196;222" dur="4.2s" repeatCount="indefinite"/>
+    </circle>
+    <circle cx="422" cy="148" r="4.5" fill="#2de2c9">
+      <animate attributeName="cy" values="154;128;154" dur="3.2s" repeatCount="indefinite"/>
+    </circle>
+    <path d="M362 175 L365 184 L374 187 L365 190 L362 199 L359 190 L350 187 L359 184 Z" fill="#f5b83d">
+      <animate attributeName="opacity" values="0.35;1;0.35" dur="2.8s" repeatCount="indefinite"/>
+    </path>
+    <path d="M498 112 L501 120 L509 123 L501 126 L498 134 L495 126 L487 123 L495 120 Z" fill="#2de2c9">
+      <animate attributeName="opacity" values="0.4;1;0.4" dur="3.4s" repeatCount="indefinite"/>
+    </path>
+  </g>
+</svg>

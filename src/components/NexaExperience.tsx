@@ -38,31 +38,43 @@ const SECTIONS: Array<{ id: SectionId; name: string; hue: number }> = [
 
 const BOOK_SHELVES = [
   {
-    icon: "📖",
+    image: "/images/books/african-folktales.jpg",
+    emotionTag: "Ancestral Wonder",
     title: "African folktales",
     desc: "Tales of Anansi, tortoises and clever hunters.",
+    meaning:
+      "Warmth around the moonlit fire—where elders pass courage, humor, and wisdom to wide-eyed children.",
     action: "story" as const,
     storyId: "tortoise-magic-drum",
   },
   {
-    icon: "🇳🇬",
+    image: "/images/books/nigerian-literature.jpg",
+    emotionTag: "Living Heritage",
     title: "Nigerian literature",
     desc: "Meet the books that shaped a nation.",
+    meaning:
+      "Every page bridges yesterday's courtyards and tomorrow's skylines, preserving a nation's resilience and soul.",
     action: "ask" as const,
     prompt: "Tell me about classic and modern Nigerian literature!",
   },
   {
-    icon: "✍️",
+    image: "/images/books/famous-authors.svg",
+    emotionTag: "Timeless Mentorship",
     title: "Famous authors",
     desc: "Learn about Achebe, Adichie, Soyinka and more.",
+    meaning:
+      "Quiet nights lit by a single lamp—where fearless African voices inspire the next dreamer to write.",
     action: "ask" as const,
     prompt:
       "Introduce famous Nigerian authors like Chinua Achebe, Chimamanda Ngozi Adichie, Wole Soyinka, and Nnedi Okorafor.",
   },
   {
-    icon: "✨",
+    image: "/images/books/story-comes-alive.svg",
+    emotionTag: "Pure Enchantment",
     title: "Story Comes Alive",
     desc: "NEXA narrates while pictures appear.",
+    meaning:
+      "Joyful wonder as imagination bursts off the page—technology and human heart dreaming side by side.",
     action: "story" as const,
     storyId: "city-of-talking-stars",
   },
@@ -765,10 +777,10 @@ export function NexaExperience() {
           >
             <h2 className="nexa-h2 rv">The Library of Imagination</h2>
             <p className="nexa-lead rv">
-              Pick a shelf. NEXA reads the story aloud while the pictures come
-              alive.
+              Pick a shelf. Feel the story behind every page as NEXA brings
+              words and pictures alive.
             </p>
-            <div className="rv flex w-[min(94vw,1120px)] flex-wrap justify-center gap-4 sm:gap-5">
+            <div className="nexa-scroll rv grid max-h-[66dvh] w-[min(94vw,1180px)] grid-cols-1 gap-4 overflow-y-auto p-1 sm:grid-cols-2 lg:grid-cols-4">
               {BOOK_SHELVES.map((shelf) => (
                 <button
                   key={shelf.title}
@@ -784,17 +796,33 @@ export function NexaExperience() {
                       );
                     }
                   }}
-                  className="nexa-book-card nexa-glass"
+                  className="nexa-book-card nexa-glass group"
                 >
-                  <span className="nexa-ico" aria-hidden="true">
-                    {shelf.icon}
-                  </span>
-                  <b className="mt-2.5 mb-1.5 block font-display text-base sm:text-lg text-white">
-                    {shelf.title}
-                  </b>
-                  <span className="text-sm leading-relaxed text-[#B4B1D6]">
-                    {shelf.desc}
-                  </span>
+                  <div className="relative aspect-video w-full overflow-hidden bg-[#06081a]">
+                    <Image
+                      src={shelf.image}
+                      alt={`${shelf.title} — ${shelf.meaning}`}
+                      fill
+                      unoptimized
+                      className="nexa-living-media object-cover"
+                    />
+                    <div className="absolute inset-0 bg-gradient-to-t from-[#080A1F] via-[#080A1F]/25 to-transparent" />
+                    <span className="absolute left-3 bottom-2.5 rounded-md border border-white/20 bg-[#080A1F]/70 px-2 py-0.5 font-mono text-[10px] uppercase tracking-wider text-[#F5B83D] backdrop-blur-sm">
+                      {shelf.emotionTag}
+                    </span>
+                  </div>
+
+                  <div className="flex flex-1 flex-col p-4">
+                    <b className="font-display text-base sm:text-lg text-white group-hover:text-[#2DE2C9] transition-colors">
+                      {shelf.title}
+                    </b>
+                    <span className="mt-1 text-xs sm:text-sm font-medium text-[#F3F1FF]/90 leading-snug">
+                      {shelf.desc}
+                    </span>
+                    <span className="mt-2 text-xs leading-relaxed text-[#B4B1D6]">
+                      {shelf.meaning}
+                    </span>
+                  </div>
                 </button>
               ))}
             </div>

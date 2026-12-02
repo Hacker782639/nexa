@@ -454,28 +454,38 @@ body {
 
 /* Books floating shelf cards */
 .nexa-book-card {
-  flex: 1 1 220px;
-  max-width: 265px;
-  padding: 1.45rem;
+  display: flex;
+  flex-direction: column;
+  padding: 0;
+  overflow: hidden;
   cursor: pointer;
   text-align: left;
-  transition: transform 0.3s, border-color 0.3s;
+  transition: transform 0.3s ease, border-color 0.3s ease, box-shadow 0.3s ease;
 }
 
 .nexa-book-card:hover,
 .nexa-book-card:focus-visible {
-  transform: translateY(-8px) rotate(-1deg);
+  transform: translateY(-6px);
   border-color: var(--gold);
+  box-shadow: 0 16px 36px rgba(0, 0, 0, 0.45);
 }
 
-.nexa-ico {
-  font-size: 2.35rem;
-  display: inline-block;
-  animation: nexa-float 5s ease-in-out infinite;
+@keyframes nexa-kenburns {
+  0% {
+    transform: scale(1) translate3d(0, 0, 0);
+  }
+  50% {
+    transform: scale(1.07) translate3d(-1.5%, -1%, 0);
+  }
+  100% {
+    transform: scale(1) translate3d(0, 0, 0);
+  }
 }
 
-.nexa-book-card:nth-child(2n) .nexa-ico {
-  animation-delay: -2s;
+.nexa-living-media {
+  @media (prefers-reduced-motion: no-preference) {
+    animation: nexa-kenburns 14s ease-in-out infinite;
+  }
 }
 
 /* Knowledge Explorer Orbiting Planets */
