@@ -1,8 +1,15 @@
 "use client";
 
-import React, { useCallback, useEffect, useRef, useState } from "react";
+import React, {
+  useCallback,
+  useEffect,
+  useRef,
+  useState,
+  useSyncExternalStore,
+} from "react";
 import Image from "next/image";
 import {
+  ArrowRight,
   BookOpen,
   Compass,
   Download,
@@ -23,24 +30,23 @@ import { StoryDialog } from "@/components/StoryDialog";
 import { TopBar } from "@/components/TopBar";
 import { useNexaVoice } from "@/hooks/useNexaVoice";
 import { runDemoCompanionTurn } from "@/lib/demo-engine";
+import {
+  getGalleryServerSnapshot,
+  getGallerySnapshot,
+  saveGalleryArtwork,
+  subscribeGallery,
+} from "@/lib/gallery-storage";
 import { extractVisitorName } from "@/lib/nexa-persona";
 import type {
   GalleryArtwork,
   NexaExpression,
+  NexaLanguage,
   NexaMessage,
+  NexaSectionId,
 } from "@/types/nexa";
 
-type SectionId =
-  | "home"
-  | "talk"
-  | "books"
-  | "art"
-  | "know"
-  | "create"
-  | "gallery";
-
 const SECTIONS: Array<{
-  id: SectionId;
+  id: NexaSectionId;
   name: string;
   hue: number;
   icon: React.ComponentType<{ className?: string }>;
@@ -62,7 +68,7 @@ const BOOK_SHELVES = [
     desc: "Tales of Anansi, tortoises and clever hunters.",
     meaning:
       "Warmth around the moonlit fire—where elders pass courage, humor, and wisdom to wide-eyed children.",
-    action: "story" as const,
+    tab: "story" as const,
     storyId: "tortoise-magic-drum",
   },
   {
@@ -72,8 +78,8 @@ const BOOK_SHELVES = [
     desc: "Meet the books that shaped a nation.",
     meaning:
       "Every page bridges yesterday's courtyards and tomorrow's skylines, preserving a nation's resilience and soul.",
-    action: "ask" as const,
-    prompt: "Tell me about classic and modern Nigerian literature!",
+    tab: "authors" as const,
+    storyId: "tortoise-magic-drum",
   },
   {
     image: "/images/books/famous-authors.svg",
@@ -82,9 +88,8 @@ const BOOK_SHELVES = [
     desc: "Learn about Achebe, Adichie, Soyinka and more.",
     meaning:
       "Quiet nights lit by a single lamp—where fearless African voices inspire the next dreamer to write.",
-    action: "ask" as const,
-    prompt:
-      "Introduce famous Nigerian authors like Chinua Achebe, Chimamanda Ngozi Adichie, Wole Soyinka, and Nnedi Okorafor.",
+    tab: "authors" as const,
+    storyId: "tortoise-magic-drum",
   },
   {
     image: "/images/books/story-comes-alive.svg",
@@ -93,7 +98,7 @@ const BOOK_SHELVES = [
     desc: "NEXA narrates while pictures appear.",
     meaning:
       "Joyful wonder as imagination bursts off the page—technology and human heart dreaming side by side.",
-    action: "story" as const,
+    tab: "story" as const,
     storyId: "city-of-talking-stars",
   },
 ];
@@ -106,6 +111,13 @@ const ORBIT_PLANETS = [
   "Literature",
   "Innovation",
 ];
+
+const ART_STYLES = [
+  "Afrofuturism",
+  "Storybook",
+  "Ankara Pop-Art",
+  "Poem-to-Art",
+] as const;
 
 const ART_CHIPS = [
   "A city floating above the clouds",
@@ -123,8 +135,11 @@ const CREATIVE_SPARKS = [
   "A city in 2100 where buildings float, trees generate electricity, and cars fly.",
 ];
 
-const TALK_GREETING =
-  "Hello! Welcome to the world of imagination and innovation. What’s your name?";
+const TALK_GREETING: Record<NexaLanguage, string> = {
+  en: "Hello! Welcome to the world of imagination and innovation. What’s your name?",
+  yo: "Ẹ káàbọ̀ sí Kwabafest! Èmi ni NEXA, ọ̀rẹ́ rẹ olóye. Kí ni orúkọ rẹ?",
+  ha: "Sannu da zuwa Kwabafest! Sunana NEXA. Menene sunanka?",
+};
 
 function rngHash(seedText: string) {
   let h = 2166136261;
@@ -138,9 +153,10 @@ function rngHash(seedText: string) {
 }
 
 export function NexaExperience() {
-  const [activeSection, setActiveSection] = useState<SectionId>("home");
+  const [activeSection, setActiveSection] = useState<NexaSectionId>("home");
   const [expression, setExpression] = useState<NexaExpression>("welcoming");
   const [visitorName, setVisitorName] = useState<string | null>(null);
+  const [language, setLanguage] = useState<NexaLanguage>("en");
   const [interactionId, setInteractionId] = useState<string | null>(null);
   const [messages, setMessages] = useState<NexaMessage[]>([]);
   const [chatInput, setChatInput] = useState("");
@@ -149,11 +165,17 @@ export function NexaExperience() {
 
   // ARTIMIND state
   const [artPrompt, setArtPrompt] = useState(ART_CHIPS[0]);
+  const [artStyle, setArtStyle] = useState<string>(ART_STYLES[0]);
   const [isPainting, setIsPainting] = useState(false);
   const [hasCreatedArt, setHasCreatedArt] = useState(false);
-  const [gallery, setGallery] = useState<GalleryArtwork[]>([]);
-  const [selectedArtwork, setSelectedArtwork] = useState<GalleryArtwork | null>(
-    null
+  const [selectedArtwork, setSelectedArtwork] =
+    useState<GalleryArtwork | null>(null);
+
+  // Persisted Gallery across refreshes
+  const gallery = useSyncExternalStore(
+    subscribeGallery,
+    getGallerySnapshot,
+    getGalleryServerSnapshot
   );
 
   // Creativity Spark state
@@ -164,7 +186,8 @@ export function NexaExperience() {
   const [storyModal, setStoryModal] = useState<{
     open: boolean;
     storyId: string;
-  }>({ open: false, storyId: "tortoise-magic-drum" });
+    tab: "story" | "authors";
+  }>({ open: false, storyId: "tortoise-magic-drum", tab: "story" });
 
   // Refs
   const chatScrollRef = useRef<HTMLDivElement | null>(null);
@@ -215,7 +238,7 @@ export function NexaExperience() {
         : expression;
 
   const goToSection = useCallback(
-    (id: SectionId) => {
+    (id: NexaSectionId) => {
       lastActivityRef.current = Date.now();
       navLockUntilRef.current = Date.now() + 720;
       wheelAccumRef.current = 0;
@@ -223,6 +246,7 @@ export function NexaExperience() {
 
       if (id === "talk" && !greetedRef.current) {
         greetedRef.current = true;
+        const greetText = TALK_GREETING[language];
         setTimeout(() => {
           setMessages((prev) => {
             if (prev.length > 0) return prev;
@@ -230,19 +254,19 @@ export function NexaExperience() {
               {
                 id: `greet-${Date.now()}`,
                 role: "nexa",
-                text: TALK_GREETING,
+                text: greetText,
                 timestamp: Date.now(),
                 expression: "welcoming",
               },
             ];
           });
-          voice.speak(TALK_GREETING, {
+          voice.speak(greetText, {
             onEnd: () => setExpression("idle"),
           });
         }, 550);
       }
     },
-    [voice]
+    [language, voice]
   );
 
   // Scroll chat to bottom whenever messages update
@@ -286,7 +310,7 @@ export function NexaExperience() {
           const res = await fetch("/api/artimind", {
             method: "POST",
             headers: { "Content-Type": "application/json" },
-            body: JSON.stringify({ prompt: promptText, style: "Afrofuturism" }),
+            body: JSON.stringify({ prompt: promptText, style: artStyle }),
           });
           const data = (await res.json()) as {
             demoFallback?: boolean;
@@ -311,10 +335,18 @@ export function NexaExperience() {
       }
 
       if (!finalImageUrl) {
-        const r = rngHash(promptText);
+        const r = rngHash(`${artStyle}:${promptText}`);
         const w = canvas.width;
         const h = canvas.height;
-        const hue = r() * 360;
+        const styleHueOffset =
+          artStyle === "Poem-to-Art"
+            ? 280
+            : artStyle === "Ankara Pop-Art"
+              ? 24
+              : artStyle === "Storybook"
+                ? 195
+                : 165;
+        const hue = (styleHueOffset + r() * 140) % 360;
 
         const bgGrad = ctx.createLinearGradient(0, 0, 0, h);
         bgGrad.addColorStop(0, `hsl(${hue}, 70%, 16%)`);
@@ -353,29 +385,26 @@ export function NexaExperience() {
       }
 
       if (addToGallery && finalImageUrl) {
-        const item: GalleryArtwork = {
+        saveGalleryArtwork({
           id: `art-${Date.now()}`,
           title:
             promptText.length > 42
               ? `${promptText.slice(0, 42)}…`
               : promptText,
           prompt: promptText,
-          style: liveAvailable ? "Gemini AI Art" : "ARTIMIND Canvas",
+          style: liveAvailable ? `${artStyle} • Gemini` : artStyle,
           creatorName: visitorName ?? "Kwabafest Visitor",
           imageUrl: finalImageUrl,
           createdAt: Date.now(),
-        };
-        setGallery((prev) => [item, ...prev]);
+        });
       }
 
       setIsPainting(false);
       setExpression("happy");
       setTimeout(() => setExpression("idle"), 2400);
     },
-    [artPrompt, liveAvailable, visitorName]
+    [artPrompt, artStyle, liveAvailable, visitorName]
   );
-
-  // Initial canvas starts hidden behind the ARTIMIND inspiration slideshow until user paints
 
   const handleSendMessage = useCallback(
     async (rawText: string) => {
@@ -395,7 +424,9 @@ export function NexaExperience() {
       const lastNexa = [...messages].reverse().find((m) => m.role === "nexa");
       const justAskedName = Boolean(
         lastNexa?.text.toLowerCase().includes("what’s your name") ||
-          lastNexa?.text.toLowerCase().includes("what's your name")
+          lastNexa?.text.toLowerCase().includes("what's your name") ||
+          lastNexa?.text.toLowerCase().includes("orúkọ rẹ") ||
+          lastNexa?.text.toLowerCase().includes("sunanka")
       );
 
       setMessages((prev) => [...prev, userMsg]);
@@ -406,6 +437,8 @@ export function NexaExperience() {
       let replyText = "";
       let nextExpr: NexaExpression = "speaking";
       let nextName = visitorName;
+      let suggestedSection: NexaSectionId | undefined;
+      let actionLabel: string | undefined;
 
       try {
         const res = await fetch("/api/chat", {
@@ -415,7 +448,7 @@ export function NexaExperience() {
             message: clean,
             visitorName,
             interactionId,
-            language: "en",
+            language,
           }),
         });
         const data = (await res.json()) as {
@@ -436,9 +469,12 @@ export function NexaExperience() {
             input: clean,
             visitorName,
             justAskedName,
+            language,
           });
           replyText = demo.text;
           nextExpr = demo.expression;
+          suggestedSection = demo.suggestedSection;
+          actionLabel = demo.actionLabel;
           if (demo.detectedName) nextName = demo.detectedName;
         }
       } catch {
@@ -446,9 +482,12 @@ export function NexaExperience() {
           input: clean,
           visitorName,
           justAskedName,
+          language,
         });
         replyText = demo.text;
         nextExpr = demo.expression;
+        suggestedSection = demo.suggestedSection;
+        actionLabel = demo.actionLabel;
         if (demo.detectedName) nextName = demo.detectedName;
       }
 
@@ -462,6 +501,8 @@ export function NexaExperience() {
         text: replyText,
         timestamp: Date.now(),
         expression: nextExpr,
+        suggestedSection,
+        actionLabel,
       };
 
       setMessages((prev) => [...prev, nexaMsg]);
@@ -472,17 +513,41 @@ export function NexaExperience() {
         onEnd: () => setExpression("idle"),
       });
     },
-    [interactionId, isThinking, messages, visitorName, voice]
+    [interactionId, isThinking, language, messages, visitorName, voice]
   );
 
   useEffect(() => {
     handleSendRef.current = handleSendMessage;
   }, [handleSendMessage]);
 
+  const handleSelectLanguage = (nextLang: NexaLanguage) => {
+    lastActivityRef.current = Date.now();
+    setLanguage(nextLang);
+    if (nextLang !== "en") {
+      const label = nextLang === "yo" ? "Yoruba" : "Hausa";
+      const greet =
+        nextLang === "yo"
+          ? `Ẹ káàbọ̀${visitorName ? `, ${visitorName}` : ""}! Switched to Yoruba preview mode.`
+          : `Sannu da zuwa${visitorName ? `, ${visitorName}` : ""}! Switched to Hausa preview mode.`;
+      setMessages((prev) => [
+        ...prev,
+        {
+          id: `lang-${Date.now()}`,
+          role: "nexa",
+          text: `${greet} (Full ${label} voice & reasoning unlocks natively with Gemini 3.8 Live!)`,
+          timestamp: Date.now(),
+          expression: "happy",
+        },
+      ]);
+      voice.speak(greet);
+    }
+  };
+
   const handleNewVisitor = useCallback(() => {
     voice.stopSpeaking();
     voice.stopListening();
     setVisitorName(null);
+    setLanguage("en");
     setInteractionId(null);
     setMessages([]);
     setHasCreatedArt(false);
@@ -523,7 +588,6 @@ export function NexaExperience() {
   const handleWheel = (e: React.WheelEvent<HTMLElement>) => {
     if (guideOpen || storyModal.open || selectedArtwork) return;
 
-    // Allow inner scrollable areas (chat / gallery) to scroll naturally first
     const scrollable = (e.target as HTMLElement | null)?.closest(
       ".nexa-scroll"
     ) as HTMLElement | null;
@@ -544,7 +608,6 @@ export function NexaExperience() {
       return;
     }
 
-    // Resistance threshold: ignore light accidental ticks; require ~160px cumulative push
     wheelAccumRef.current += e.deltaY;
     if (Math.abs(wheelAccumRef.current) >= 160) {
       const dir: 1 | -1 = wheelAccumRef.current > 0 ? 1 : -1;
@@ -566,19 +629,23 @@ export function NexaExperience() {
     const diff = touchStartYRef.current - endY;
     touchStartYRef.current = null;
 
-    // Require deliberate 85px vertical swipe (resistance against accidental taps)
     if (Math.abs(diff) >= 85) {
       stepSection(diff > 0 ? 1 : -1);
     }
   };
 
-  // Keyboard shortcuts (Spacebar Push-to-Talk in Talk, ArrowUp/ArrowDown for page dots)
+  // Keyboard shortcuts
   useEffect(() => {
     const onKeyDown = (e: KeyboardEvent) => {
       const tag = (e.target as HTMLElement | null)?.tagName;
       if (tag === "INPUT" || tag === "TEXTAREA") return;
 
-      if (e.code === "Space" && !e.repeat && tag !== "BUTTON" && activeSection === "talk") {
+      if (
+        e.code === "Space" &&
+        !e.repeat &&
+        tag !== "BUTTON" &&
+        activeSection === "talk"
+      ) {
         e.preventDefault();
         voice.toggleListening();
       } else if (e.key === "ArrowDown" || e.key === "PageDown") {
@@ -617,6 +684,8 @@ export function NexaExperience() {
       <TopBar
         visitorName={visitorName}
         liveAvailable={liveAvailable}
+        language={language}
+        onSelectLanguage={handleSelectLanguage}
         isMuted={voice.isMuted}
         onToggleMute={() => {
           if (!voice.isMuted) voice.stopSpeaking();
@@ -743,7 +812,17 @@ export function NexaExperience() {
                       : "self-start bg-gradient-to-br from-[#2DE2C9]/25 to-[#7B5CFF]/25 text-[#F3F1FF]"
                   }`}
                 >
-                  {msg.text}
+                  <p>{msg.text}</p>
+                  {msg.role === "nexa" && msg.suggestedSection && (
+                    <button
+                      type="button"
+                      onClick={() => goToSection(msg.suggestedSection!)}
+                      className="cursor-pointer mt-2 inline-flex items-center gap-1 rounded-md border border-white/20 bg-white/10 px-2.5 py-1 text-xs font-semibold text-[#2DE2C9] hover:border-[#2DE2C9] hover:bg-[#2DE2C9]/20 transition-colors"
+                    >
+                      <span>{msg.actionLabel ?? "Explore"}</span>
+                      <ArrowRight className="h-3.5 w-3.5" />
+                    </button>
+                  )}
                 </div>
               ))}
               {isThinking && (
@@ -832,17 +911,13 @@ export function NexaExperience() {
                 <button
                   key={shelf.title}
                   type="button"
-                  onClick={() => {
-                    if (shelf.action === "story") {
-                      setStoryModal({ open: true, storyId: shelf.storyId });
-                    } else {
-                      goToSection("talk");
-                      setTimeout(
-                        () => void handleSendMessage(shelf.prompt),
-                        650
-                      );
-                    }
-                  }}
+                  onClick={() =>
+                    setStoryModal({
+                      open: true,
+                      storyId: shelf.storyId,
+                      tab: shelf.tab,
+                    })
+                  }
                   className="nexa-book-card nexa-glass group"
                 >
                   <div className="relative aspect-video w-full overflow-hidden bg-[#06081a]">
@@ -882,10 +957,10 @@ export function NexaExperience() {
           >
             <h2 className="nexa-h2 rv">ARTIMIND</h2>
             <p className="nexa-lead rv">
-              Describe a world. Watch it turn into a picture.
+              Describe a world or paste a poem. Watch it turn into a picture.
             </p>
 
-            <div className="rv relative w-full max-w-[min(100%,540px,54dvh)] aspect-[3/2]">
+            <div className="rv relative w-full max-w-[min(100%,510px,48dvh)] aspect-[3/2]">
               <canvas
                 ref={artCanvasRef}
                 width={600}
@@ -916,10 +991,31 @@ export function NexaExperience() {
                 <div className="absolute inset-0 flex items-center justify-center rounded-[22px] bg-[#080A1F]/70 backdrop-blur-sm">
                   <span className="inline-flex items-center gap-2 font-display text-base text-[#2DE2C9]">
                     <Sparkles className="h-5 w-5 animate-spin" />
-                    Painting your imagination...
+                    Painting in {artStyle}...
                   </span>
                 </div>
               )}
+            </div>
+
+            {/* Compact Style Selector */}
+            <div className="rv flex w-full max-w-[660px] flex-wrap items-center justify-center gap-1.5">
+              {ART_STYLES.map((styleName) => {
+                const active = artStyle === styleName;
+                return (
+                  <button
+                    key={styleName}
+                    type="button"
+                    onClick={() => setArtStyle(styleName)}
+                    className={`cursor-pointer rounded-md border px-2.5 py-1 font-mono text-[11px] font-medium transition-colors ${
+                      active
+                        ? "border-[#F5B83D] bg-[#F5B83D]/20 text-[#F5B83D]"
+                        : "border-white/14 bg-white/5 text-[#B4B1D6] hover:text-white"
+                    }`}
+                  >
+                    {styleName}
+                  </button>
+                );
+              })}
             </div>
 
             <form
@@ -932,7 +1028,11 @@ export function NexaExperience() {
               <input
                 value={artPrompt}
                 onChange={(e) => setArtPrompt(e.target.value)}
-                placeholder="A city in 2100 where buildings float…"
+                placeholder={
+                  artStyle === "Poem-to-Art"
+                    ? "Write or paste a short poem (e.g. Golden rain over Lagos)…"
+                    : "A city in 2100 where buildings float…"
+                }
                 aria-label="Describe your picture"
                 className="min-w-0 flex-1 rounded-full border border-white/16 bg-white/7 px-5 py-3 text-sm sm:text-base text-[#F3F1FF] placeholder:text-[#B4B1D6]/75 backdrop-blur-md focus:border-[#2DE2C9] focus:outline-none"
               />
@@ -954,7 +1054,7 @@ export function NexaExperience() {
                     setArtPrompt(chip);
                     void paintArtwork(chip, true);
                   }}
-                  className="cursor-pointer rounded-full border border-white/16 bg-white/7 px-4 py-2 text-xs sm:text-sm text-[#F3F1FF] transition-colors hover:border-[#2DE2C9]"
+                  className="cursor-pointer rounded-full border border-white/16 bg-white/7 px-3.5 py-1.5 text-xs sm:text-sm text-[#F3F1FF] transition-colors hover:border-[#2DE2C9]"
                 >
                   {chip}
                 </button>
@@ -1033,7 +1133,8 @@ export function NexaExperience() {
           >
             <h2 className="nexa-h2 rv">Gallery of Imagination</h2>
             <p className="nexa-lead rv">
-              Everything visitors create today appears here.
+              Everything visitors create today appears here (saved across
+              refreshes).
             </p>
 
             <div className="nexa-scroll rv grid max-h-[50dvh] w-full max-w-[960px] grid-cols-[repeat(auto-fill,minmax(175px,1fr))] gap-4 overflow-y-auto p-1">
@@ -1069,11 +1170,12 @@ export function NexaExperience() {
         </div>
       </main>
 
-      {/* Story Comes Alive Modal */}
+      {/* Story Comes Alive & Authors Modal */}
       <StoryDialog
-        key={`${storyModal.storyId}-${storyModal.open}`}
+        key={`${storyModal.storyId}-${storyModal.tab}-${storyModal.open}`}
         open={storyModal.open}
         initialStoryId={storyModal.storyId}
+        initialTab={storyModal.tab}
         isSpeaking={voice.isSpeaking}
         onNarrate={(text) => {
           setExpression("storytelling");
@@ -1086,6 +1188,10 @@ export function NexaExperience() {
         onStopNarration={() => {
           voice.stopSpeaking();
           setExpression("idle");
+        }}
+        onAskNexa={(prompt) => {
+          goToSection("talk");
+          setTimeout(() => void handleSendMessage(prompt), 550);
         }}
         onClose={() => setStoryModal((prev) => ({ ...prev, open: false }))}
       />
@@ -1115,7 +1221,7 @@ export function NexaExperience() {
                 type="button"
                 onClick={() => setSelectedArtwork(null)}
                 aria-label="Close preview"
-                className="cursor-pointer rounded-full border border-white/15 bg-white/5 p-2 text-[#B4B1D6] hover:text-white"
+                className="cursor-pointer rounded-lg border border-white/15 bg-white/5 p-2 text-[#B4B1D6] hover:text-white"
               >
                 <X className="h-4 w-4" />
               </button>

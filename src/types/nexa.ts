@@ -15,6 +15,15 @@ export type NexaWorld =
   | "knowledge"
   | "gallery";
 
+export type NexaSectionId =
+  | "home"
+  | "talk"
+  | "books"
+  | "art"
+  | "know"
+  | "create"
+  | "gallery";
+
 export type NexaLanguage = "en" | "yo" | "ha";
 
 export interface NexaMessage {
@@ -24,6 +33,8 @@ export interface NexaMessage {
   timestamp: number;
   world?: NexaWorld;
   expression?: NexaExpression;
+  suggestedSection?: NexaSectionId;
+  actionLabel?: string;
 }
 
 export interface VisitorSession {
