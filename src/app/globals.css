@@ -1,0 +1,153 @@
+@import "tailwindcss";
+
+:root {
+  --nexa-bg: #070913;
+  --nexa-surface: rgba(15, 22, 44, 0.72);
+  --nexa-border: rgba(148, 163, 184, 0.16);
+  --nexa-cyan: #22d3ee;
+  --nexa-amber: #f59e0b;
+  --nexa-emerald: #10b981;
+  --nexa-coral: #fb7185;
+}
+
+@theme inline {
+  --font-sans: var(--font-sans);
+  --font-display: var(--font-display);
+  --font-mono: var(--font-mono);
+}
+
+/* Cosmic observatory atmospheric backdrop */
+.nexa-backdrop {
+  background-color: var(--nexa-bg);
+  background-image:
+    radial-gradient(circle at 18% 15%, rgba(34, 211, 238, 0.13), transparent 42%),
+    radial-gradient(circle at 82% 20%, rgba(245, 158, 11, 0.11), transparent 40%),
+    radial-gradient(circle at 50% 88%, rgba(16, 185, 129, 0.09), transparent 45%),
+    linear-gradient(180deg, #070913 0%, #0b1022 55%, #070913 100%);
+}
+
+/* Subtle futuristic dot matrix grid */
+.nexa-grid-overlay {
+  background-image: radial-gradient(rgba(148, 163, 184, 0.14) 1px, transparent 1px);
+  background-size: 28px 28px;
+}
+
+/* Responsive display typography using clamp() */
+.nexa-hero-title {
+  font-size: clamp(1.5rem, 1.1rem + 1.8vw, 2.5rem);
+  line-height: 1.15;
+}
+
+.nexa-stage-subtitle {
+  font-size: clamp(0.95rem, 0.85rem + 0.45vw, 1.15rem);
+}
+
+/* Compositor-friendly floating motion for NEXA mini-robot */
+@keyframes nexa-float {
+  0%,
+  100% {
+    transform: translate3d(0, 0, 0);
+  }
+  50% {
+    transform: translate3d(0, -8px, 0);
+  }
+}
+
+@keyframes nexa-pulse-ring {
+  0% {
+    transform: scale(0.95);
+    opacity: 0.7;
+  }
+  70% {
+    transform: scale(1.14);
+    opacity: 0;
+  }
+  100% {
+    transform: scale(1.14);
+    opacity: 0;
+  }
+}
+
+@keyframes nexa-antenna-glow {
+  0%,
+  100% {
+    opacity: 0.75;
+    transform: scale(1);
+  }
+  50% {
+    opacity: 1;
+    transform: scale(1.18);
+  }
+}
+
+.nexa-bot-float {
+  @media (prefers-reduced-motion: no-preference) {
+    animation: nexa-float 4.2s ease-in-out infinite;
+  }
+}
+
+.nexa-mic-ring {
+  @media (prefers-reduced-motion: no-preference) {
+    animation: nexa-pulse-ring 1.8s cubic-bezier(0.2, 0.8, 0.2, 1) infinite;
+  }
+}
+
+.nexa-antenna-orb {
+  @media (prefers-reduced-motion: no-preference) {
+    animation: nexa-antenna-glow 2.4s ease-in-out infinite;
+  }
+}
+
+/* Native <dialog> modal animations & scroll containment */
+dialog:modal {
+  overscroll-behavior: contain;
+  transition:
+    opacity 0.22s ease-out,
+    transform 0.22s ease-out,
+    display 0.22s allow-discrete,
+    overlay 0.22s allow-discrete;
+  opacity: 1;
+  transform: translateY(0) scale(1);
+}
+
+@starting-style {
+  dialog:modal[open] {
+    opacity: 0;
+    transform: translateY(10px) scale(0.97);
+  }
+}
+
+dialog::backdrop {
+  background: rgba(3, 6, 17, 0.76);
+  backdrop-filter: blur(8px);
+  overflow: hidden;
+  overscroll-behavior: contain;
+}
+
+/* Smooth custom scrollbars for transcript & shelves */
+.nexa-scroll::-webkit-scrollbar {
+  width: 6px;
+  height: 6px;
+}
+
+.nexa-scroll::-webkit-scrollbar-track {
+  background: transparent;
+}
+
+.nexa-scroll::-webkit-scrollbar-thumb {
+  background: rgba(148, 163, 184, 0.25);
+  border-radius: 9999px;
+}
+
+.nexa-scroll::-webkit-scrollbar-thumb:hover {
+  background: rgba(34, 211, 238, 0.45);
+}
+
+/* View transition names for smooth NEXA docking */
+@media (prefers-reduced-motion: reduce) {
+  ::view-transition-group(*),
+  ::view-transition-old(*),
+  ::view-transition-new(*) {
+    animation-duration: 0.01ms !important;
+  }
+}

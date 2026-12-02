@@ -1,0 +1,258 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>NEXA – Your Intelligent Creative Companion</title>
+<link href="https://fonts.googleapis.com/css2?family=Unbounded:wght@500;700&family=Figtree:wght@400;600&display=swap" rel="stylesheet">
+<style>
+:root{--ink:#080A1F;--panel:rgba(255,255,255,.07);--line:rgba(255,255,255,.16);--text:#F3F1FF;--dim:#B4B1D6;--teal:#2DE2C9;--gold:#F5B83D;--pink:#FF4D8D;--violet:#7B5CFF;
+--display:'Unbounded','Trebuchet MS',sans-serif;--body:'Figtree',system-ui,sans-serif;color-scheme:dark;
+box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
+*,*::before,*::after{box-sizing:inherit}
+html,body{height:100%;margin:0;background:var(--ink);color:var(--text);font-family:var(--body);overflow:hidden}
+button,input,textarea{font:inherit;color:inherit}
+:focus-visible{outline:3px solid var(--gold);outline-offset:3px}
+#bg{position:fixed;inset:0;width:100%;height:100%;z-index:0}
+#blobs{position:fixed;inset:0;z-index:0;transition:filter 1.4s;overflow:hidden}
+.blob{position:absolute;border-radius:50%;filter:blur(70px);opacity:.5;animation:drift 18s ease-in-out infinite alternate}
+.b1{width:52vmax;height:52vmax;background:var(--violet);left:-15vmax;top:-12vmax}
+.b2{width:44vmax;height:44vmax;background:var(--teal);right:-14vmax;top:25%;animation-duration:23s}
+.b3{width:38vmax;height:38vmax;background:var(--pink);left:25%;bottom:-20vmax;animation-duration:27s}
+@keyframes drift{to{transform:translate(8vmax,6vmax) scale(1.2)}}
+#snap{position:relative;z-index:1;height:100%;overflow-y:auto;scroll-snap-type:y mandatory;scroll-behavior:smooth}
+section{height:100%;min-height:100%;scroll-snap-align:start;scroll-snap-stop:always;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:1.1rem;padding:4.5rem 1.2rem 5.5rem;text-align:center;position:relative}
+h1,h2{font-family:var(--display);margin:0;line-height:1.1}
+h1{font-size:clamp(2.6rem,9vw,5.5rem);letter-spacing:.12em;background:linear-gradient(90deg,var(--teal),var(--gold),var(--pink));-webkit-background-clip:text;background-clip:text;color:transparent}
+h2{font-size:clamp(1.5rem,4.5vw,2.6rem)}
+p{margin:0;color:var(--dim);max-width:46ch;line-height:1.55;font-size:clamp(1rem,2.4vw,1.2rem)}
+.btn{border:0;border-radius:999px;padding:.9rem 1.7rem;font-weight:600;cursor:pointer;background:linear-gradient(90deg,var(--teal),var(--violet));color:#05061a;box-shadow:0 0 30px rgba(45,226,201,.4);transition:transform .2s,box-shadow .2s}
+.btn:hover{transform:translateY(-2px) scale(1.03);box-shadow:0 0 44px rgba(45,226,201,.6)}
+.ghost{background:var(--panel);color:var(--text);border:1px solid var(--line);box-shadow:none}
+.glass{background:var(--panel);border:1px solid var(--line);border-radius:26px;backdrop-filter:blur(14px);-webkit-backdrop-filter:blur(14px)}
+/* reveal when section is active */
+section .rv{opacity:0;transform:translateY(26px);transition:opacity .8s,transform .8s}
+section.on .rv{opacity:1;transform:none}
+section.on .rv:nth-child(2){transition-delay:.12s}section.on .rv:nth-child(3){transition-delay:.24s}section.on .rv:nth-child(4){transition-delay:.36s}section.on .rv:nth-child(5){transition-delay:.48s}
+/* face */
+.face{width:min(62vw,300px,38vh);aspect-ratio:1;position:relative;filter:drop-shadow(0 0 40px rgba(45,226,201,.55))}
+.face svg{width:100%;height:100%;overflow:visible}
+.halo{animation:spin 14s linear infinite;transform-origin:100px 100px}
+.halo2{animation:spin 22s linear infinite reverse;transform-origin:100px 100px}
+@keyframes spin{to{transform:rotate(360deg)}}
+.eye{transform-origin:center;transform-box:fill-box;animation:blink 5s infinite}
+@keyframes blink{0%,94%,100%{transform:scaleY(1)}97%{transform:scaleY(.08)}}
+.face{animation:float 6s ease-in-out infinite}
+@keyframes float{50%{transform:translateY(-12px)}}
+#mouth{transform-origin:100px 132px;transition:d .3s}
+.face.speaking #mouth{animation:talk .28s ease-in-out infinite alternate}
+@keyframes talk{from{transform:scaleY(.4)}to{transform:scaleY(1.9)}}
+.face.listening .pupil{fill:var(--gold)}
+.face.happy #mouth{d:path("M72 128 Q100 158 128 128")}
+.small{width:min(34vw,150px,20vh)}
+.face:hover{filter:drop-shadow(0 0 60px rgba(255,77,141,.55))}
+#mouth{transform-origin:100px 150px}
+.ant{animation:ant 1.6s ease-in-out infinite;transform-origin:100px 18px;transform-box:view-box}
+@keyframes ant{50%{transform:scale(1.35);opacity:.7}}
+.led{animation:led 1.8s ease-in-out infinite}
+.led.l2{animation-delay:.6s}
+@keyframes led{50%{opacity:.2}}
+.face.listening .eye{animation:none}
+/* talk */
+#chat{width:min(94vw,640px);height:min(34vh,300px);overflow-y:auto;padding:1rem;display:flex;flex-direction:column;gap:.6rem;text-align:left}
+.msg{padding:.6rem .9rem;border-radius:18px;max-width:85%;line-height:1.4;animation:pop .35s}
+@keyframes pop{from{transform:scale(.85);opacity:0}}
+.msg.n{background:linear-gradient(135deg,rgba(45,226,201,.25),rgba(123,92,255,.25));align-self:flex-start}
+.msg.u{background:rgba(245,184,61,.22);align-self:flex-end}
+.bar{display:flex;gap:.6rem;align-items:center;width:min(94vw,640px)}
+.bar input{flex:1;min-width:0;border-radius:999px;border:1px solid var(--line);background:var(--panel);padding:.9rem 1.2rem;outline-offset:2px}
+.mic{width:76px;height:76px;border-radius:50%;border:0;cursor:pointer;background:linear-gradient(135deg,var(--pink),var(--violet));position:relative;display:grid;place-items:center;flex:none}
+.mic svg{width:32px;height:32px;fill:#fff}
+.mic::before,.mic::after{content:"";position:absolute;inset:0;border-radius:50%;border:2px solid var(--pink);opacity:0}
+.mic.live::before{animation:ring 1.6s infinite}.mic.live::after{animation:ring 1.6s .8s infinite}
+@keyframes ring{from{transform:scale(1);opacity:.9}to{transform:scale(2);opacity:0}}
+.wave{display:flex;gap:4px;height:26px;align-items:center;opacity:.25}
+.wave i{width:5px;height:6px;border-radius:3px;background:var(--teal)}
+.wave.live{opacity:1}.wave.live i{animation:bars .9s ease-in-out infinite alternate}
+.wave i:nth-child(2n){animation-delay:.15s!important}.wave i:nth-child(3n){animation-delay:.3s!important}
+@keyframes bars{to{height:26px}}
+/* cards */
+.row{display:flex;gap:1rem;width:min(96vw,1000px);justify-content:center;flex-wrap:wrap}
+.card{flex:1 1 200px;max-width:240px;padding:1.2rem;cursor:pointer;text-align:left;transition:transform .3s,border-color .3s}
+.card:hover,.card:focus-visible{transform:translateY(-8px) rotate(-1deg);border-color:var(--gold)}
+.card b{display:block;font-family:var(--display);font-size:.95rem;margin:.5rem 0 .3rem}
+.card span{color:var(--dim);font-size:.92rem;line-height:1.4}
+.ico{font-size:2rem;display:inline-block;animation:float 5s ease-in-out infinite}
+.card:nth-child(2n) .ico{animation-delay:-2s}
+/* art */
+#artCanvas{width:min(92vw,520px);aspect-ratio:3/2;border-radius:22px;border:1px solid var(--line);background:#0d1030}
+.chips{display:flex;flex-wrap:wrap;gap:.5rem;justify-content:center;max-width:620px}
+.chip{border-radius:999px;border:1px solid var(--line);background:var(--panel);padding:.45rem .9rem;cursor:pointer;font-size:.9rem}
+.chip:hover{border-color:var(--teal)}
+/* orbit */
+.orbit{position:relative;width:min(80vw,340px);aspect-ratio:1;margin:1rem 0}
+.orbit .core{position:absolute;inset:32%;border-radius:50%;display:grid;place-items:center;font-family:var(--display);font-size:.9rem;background:radial-gradient(circle,var(--violet),transparent 70%);animation:pulse 3s infinite}
+@keyframes pulse{50%{transform:scale(1.15)}}
+.orbit .planet{position:absolute;left:50%;top:50%;margin:-34px 0 0 -34px;width:68px;height:68px;border-radius:50%;display:grid;place-items:center;font-size:.78rem;font-weight:600;border:1px solid var(--line);background:rgba(8,10,31,.75);cursor:pointer;animation:orb 36s linear infinite;--r:min(34vw,145px)}
+@keyframes orb{from{transform:rotate(var(--a)) translateX(var(--r)) rotate(calc(-1*var(--a)))}to{transform:rotate(calc(var(--a) + 360deg)) translateX(var(--r)) rotate(calc(-1*var(--a) - 360deg))}}
+.planet:hover{border-color:var(--gold);background:rgba(245,184,61,.2)}
+#spark{font-family:var(--display);font-size:clamp(1.1rem,3.6vw,1.9rem);max-width:20ch;min-height:5.5em;display:grid;place-items:center;padding:1.2rem 1.6rem;line-height:1.35}
+/* gallery */
+#gal{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:.8rem;width:min(94vw,820px);max-height:46vh;overflow-y:auto}
+#gal img{width:100%;border-radius:16px;border:1px solid var(--line);animation:pop .5s}
+.empty{grid-column:1/-1;padding:2rem 1rem;color:var(--dim)}
+/* nav */
+#dots{position:fixed;z-index:5;right:14px;top:50%;transform:translateY(-50%);display:flex;flex-direction:column;gap:12px}
+#dots button{width:12px;height:12px;border-radius:50%;border:1.5px solid var(--dim);background:transparent;padding:0;cursor:pointer;transition:.3s}
+#dots button.on{background:var(--gold);border-color:var(--gold);transform:scale(1.5);box-shadow:0 0 14px var(--gold)}
+#top{position:fixed;z-index:5;left:0;right:0;top:env(safe-area-inset-top,0px);display:flex;justify-content:space-between;align-items:center;padding:.9rem 1.2rem;pointer-events:none}
+#top b{font-family:var(--display);letter-spacing:.2em}
+#top span{font-size:.85rem;color:var(--dim)}
+#tabs{position:fixed;z-index:5;left:50%;bottom:calc(14px + env(safe-area-inset-bottom,0px));transform:translateX(-50%);display:flex;gap:.2rem;padding:.35rem;border-radius:999px;max-width:96vw;overflow-x:auto}
+#tabs button{border:0;background:transparent;border-radius:999px;padding:.55rem .85rem;cursor:pointer;white-space:nowrap;color:var(--dim);font-weight:600;font-size:.88rem}
+#tabs button.on{background:linear-gradient(90deg,var(--teal),var(--violet));color:#05061a}
+@media(max-width:700px){#dots{display:none}#top span{display:none}}
+@media(max-height:620px){.face{width:30vh}h1{font-size:2.2rem}}
+@media(prefers-reduced-motion:reduce){*{animation-duration:.01ms!important;animation-iteration-count:1!important;transition-duration:.01ms!important;scroll-behavior:auto!important}}
+</style>
+</head>
+<body>
+<canvas id="bg" aria-hidden="true"></canvas>
+<div id="blobs" aria-hidden="true"><div class="blob b1"></div><div class="blob b2"></div><div class="blob b3"></div></div>
+<div id="top"><b>NEXA</b><span>Kwabafest exhibition</span></div>
+<nav id="dots" aria-label="Pages"></nav>
+<nav id="tabs" class="glass" aria-label="Sections"></nav>
+
+<main id="snap">
+<section id="home" data-hue="0" data-name="Home">
+  <div class="face rv" id="face1"></div>
+  <h1 class="rv">NEXA</h1>
+  <p class="rv">Your intelligent creative companion. Talk to me, hear a story, or turn your imagination into art.</p>
+  <button class="btn rv" data-go="talk">Say hello</button>
+</section>
+
+<section id="talk" data-hue="70" data-name="Talk">
+  <div class="face small rv" id="face2"></div>
+  <h2 class="rv">Talk to NEXA</h2>
+  <div id="chat" class="glass rv" aria-live="polite"></div>
+  <div class="bar rv">
+    <input id="inp" placeholder="Type a message, or tap the microphone" aria-label="Message">
+    <button class="btn ghost" id="send">Send</button>
+    <button class="mic" id="mic" aria-label="Speak to NEXA"><svg viewBox="0 0 24 24"><path d="M12 15a3 3 0 0 0 3-3V6a3 3 0 0 0-6 0v6a3 3 0 0 0 3 3Zm5-3a5 5 0 0 1-10 0H5a7 7 0 0 0 6 6.9V22h2v-3.1A7 7 0 0 0 19 12h-2Z"/></svg></button>
+  </div>
+  <div class="wave" id="wave"><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i></div>
+</section>
+
+<section id="books" data-hue="140" data-name="Books">
+  <h2 class="rv">The Library of Imagination</h2>
+  <p class="rv">Pick a shelf. NEXA reads the story aloud while the pictures come alive.</p>
+  <div class="row rv" id="shelves"></div>
+</section>
+
+<section id="art" data-hue="215" data-name="ARTIMIND">
+  <h2 class="rv">ARTIMIND</h2>
+  <p class="rv">Describe a world. Watch it turn into a picture.</p>
+  <canvas id="artCanvas" class="rv" width="600" height="400" aria-label="Your artwork"></canvas>
+  <div class="bar rv"><input id="prompt" placeholder="A city in 2100 where buildings float…" aria-label="Describe your picture"><button class="btn" id="paint">Create art</button></div>
+  <div class="chips rv" id="chips"></div>
+</section>
+
+<section id="know" data-hue="290" data-name="Knowledge">
+  <h2 class="rv">Knowledge Explorer</h2>
+  <p class="rv">Tap a planet and ask NEXA anything about it.</p>
+  <div class="orbit rv" id="orbit"><div class="core">Ask me</div></div>
+</section>
+
+<section id="create" data-hue="330" data-name="Creativity">
+  <h2 class="rv">Creativity Spark</h2>
+  <div id="spark" class="glass rv">Tap the button for an idea.</div>
+  <div class="row rv"><button class="btn" id="sparkBtn">Spark an idea</button><button class="btn ghost" id="toArt">Turn it into art</button></div>
+</section>
+
+<section id="gallery" data-hue="40" data-name="Gallery">
+  <h2 class="rv">Gallery of Imagination</h2>
+  <p class="rv">Everything visitors create today appears here.</p>
+  <div id="gal" class="rv"><div class="empty">No artwork yet. Create one in ARTIMIND.</div></div>
+</section>
+</main>
+
+<script>
+const $=s=>document.querySelector(s),$$=s=>[...document.querySelectorAll(s)];
+const snap=$('#snap'),secs=$$('section');
+/* ---- NEXA face (SVG) ---- */
+const faceSVG=`<svg viewBox="0 0 200 200" aria-label="NEXA face"><defs><radialGradient id="g" cx="50%" cy="35%"><stop offset="0" stop-color="#2b2f6e"/><stop offset="1" stop-color="#0b0d30"/></radialGradient><linearGradient id="r" x1="0" x2="1"><stop offset="0" stop-color="#2DE2C9"/><stop offset=".5" stop-color="#F5B83D"/><stop offset="1" stop-color="#FF4D8D"/></linearGradient></defs>
+<circle class="halo" cx="100" cy="100" r="96" fill="none" stroke="url(#r)" stroke-width="3" stroke-dasharray="40 14 4 14"/>
+<circle class="halo2" cx="100" cy="100" r="88" fill="none" stroke="#7B5CFF" stroke-width="1.5" stroke-dasharray="3 9"/>
+<circle cx="100" cy="100" r="78" fill="url(#g)" stroke="#2DE2C9" stroke-width="2"/>
+<g class="eyes"><ellipse class="eye" cx="72" cy="92" rx="15" ry="18" fill="#2DE2C9"/><ellipse class="eye" cx="128" cy="92" rx="15" ry="18" fill="#2DE2C9"/>
+<circle class="pupil" cx="72" cy="92" r="7" fill="#080A1F"/><circle class="pupil" cx="128" cy="92" r="7" fill="#080A1F"/></g>
+<path id="mouth" d="M74 132 Q100 148 126 132" fill="none" stroke="#F5B83D" stroke-width="6" stroke-linecap="round"/>
+<circle cx="52" cy="116" r="7" fill="#FF4D8D" opacity=".35"/><circle cx="148" cy="116" r="7" fill="#FF4D8D" opacity=".35"/></svg>`;
+const ICO=['🏠','🗣️','📖','🎨','🧠','✨','🖼️'];
+function newFace(){return `<svg viewBox="0 0 200 200" aria-label="NEXA face"><defs><linearGradient id="hd" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#2d3380"/><stop offset="1" stop-color="#0b0d30"/></linearGradient><linearGradient id="r" x1="0" x2="1"><stop offset="0" stop-color="#2DE2C9"/><stop offset=".5" stop-color="#F5B83D"/><stop offset="1" stop-color="#FF4D8D"/></linearGradient><linearGradient id="scr" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#0a1040"/><stop offset="1" stop-color="#050722"/></linearGradient></defs><circle class="halo" cx="100" cy="100" r="97" fill="none" stroke="url(#r)" stroke-width="2.5" stroke-dasharray="40 14 4 14"/><circle class="halo2" cx="100" cy="100" r="90" fill="none" stroke="#7B5CFF" stroke-width="1.5" stroke-dasharray="3 9"/><line x1="100" y1="38" x2="100" y2="26" stroke="#2DE2C9" stroke-width="3"/><circle class="ant" cx="100" cy="20" r="7" fill="#F5B83D"/><rect x="22" y="78" width="14" height="40" rx="7" fill="#2DE2C9" opacity=".9"/><rect x="164" y="78" width="14" height="40" rx="7" fill="#2DE2C9" opacity=".9"/><rect x="32" y="38" width="136" height="128" rx="44" fill="url(#hd)" stroke="#2DE2C9" stroke-width="2.5"/><rect x="46" y="64" width="108" height="72" rx="26" fill="url(#scr)" stroke="rgba(45,226,201,.35)" stroke-width="1.5"/><g class="eyes"><ellipse class="eye" cx="78" cy="98" rx="10" ry="15" fill="#2DE2C9"/><ellipse class="eye" cx="122" cy="98" rx="10" ry="15" fill="#2DE2C9"/><circle cx="81" cy="92" r="3" fill="#fff" opacity=".9"/><circle cx="125" cy="92" r="3" fill="#fff" opacity=".9"/></g><circle cx="58" cy="122" r="7" fill="#FF4D8D" opacity=".35"/><circle cx="142" cy="122" r="7" fill="#FF4D8D" opacity=".35"/><path id="mouth" d="M86 150 Q100 160 114 150" fill="none" stroke="#F5B83D" stroke-width="5" stroke-linecap="round"/><circle class="led" cx="78" cy="176" r="3" fill="#2DE2C9"/><circle class="led l2" cx="100" cy="176" r="3" fill="#F5B83D"/><circle class="led" cx="122" cy="176" r="3" fill="#FF4D8D"/></svg>`}
+$$('.face').forEach(f=>f.innerHTML=newFace());
+const faces=$$('.face'),mood=c=>{faces.forEach(f=>f.className=f.className.replace(/ ?(speaking|listening|happy)/g,'')+(c?' '+c:''))};
+addEventListener('pointermove',e=>{const x=(e.clientX/innerWidth-.5)*8,y=(e.clientY/innerHeight-.5)*6;$$('.eyes').forEach(g=>g.style.transform=`translate(${x}px,${y}px)`)});
+/* ---- nav ---- */
+secs.forEach((s,i)=>{
+  const d=document.createElement('button');d.setAttribute('aria-label',s.dataset.name);d.onclick=()=>s.scrollIntoView();$('#dots').append(d);
+  const t=document.createElement('button');t.textContent=s.dataset.name;t.onclick=()=>s.scrollIntoView();$('#tabs').append(t);
+});
+$$('[data-go]').forEach(b=>b.onclick=()=>$('#'+b.dataset.go).scrollIntoView());
+const io=new IntersectionObserver(es=>es.forEach(e=>{if(e.isIntersecting){
+  const i=secs.indexOf(e.target);secs.forEach(s=>s.classList.toggle('on',s===e.target));
+  $$('#dots button').forEach((b,j)=>b.classList.toggle('on',i===j));$$('#tabs button').forEach((b,j)=>b.classList.toggle('on',i===j));
+  $('#blobs').style.filter=`hue-rotate(${e.target.dataset.hue}deg)`;
+  $$('#tabs button')[i].scrollIntoView({inline:'center',block:'nearest'});
+}}),{root:snap,threshold:.6});
+secs.forEach(s=>io.observe(s));
+/* ---- background particles ---- */
+const cv=$('#bg'),cx=cv.getContext('2d');let W,H,P=[];
+function size(){W=cv.width=innerWidth;H=cv.height=innerHeight;P=Array.from({length:W<700?36:80},()=>({x:Math.random()*W,y:Math.random()*H,vx:(Math.random()-.5)*.5,vy:(Math.random()-.5)*.5,r:Math.random()*2+.6}))}
+size();addEventListener('resize',size);
+(function loop(){cx.clearRect(0,0,W,H);
+  for(const a of P){a.x=(a.x+a.vx+W)%W;a.y=(a.y+a.vy+H)%H;cx.fillStyle='rgba(255,255,255,.75)';cx.beginPath();cx.arc(a.x,a.y,a.r,0,7);cx.fill();
+    for(const b of P){const d=Math.hypot(a.x-b.x,a.y-b.y);if(d<110){cx.strokeStyle=`rgba(45,226,201,${.22*(1-d/110)})`;cx.beginPath();cx.moveTo(a.x,a.y);cx.lineTo(b.x,b.y);cx.stroke()}}}
+  requestAnimationFrame(loop)})();
+/* ---- chat (demo replies; real AI plugs in at send()) ---- */
+const chat=$('#chat');let name='';
+function say(t,who){const m=document.createElement('div');m.className='msg '+who;m.textContent=t;chat.append(m);chat.scrollTop=1e9}
+function speak(t){mood('speaking');const done=()=>mood('');
+  if('speechSynthesis' in window){speechSynthesis.cancel();const u=new SpeechSynthesisUtterance(t);u.onend=done;u.onerror=done;speechSynthesis.speak(u)}else setTimeout(done,1800)}
+function nexa(t){say(t,'n');speak(t)}
+function reply(q){ // TODO: replace with a call to your AI backend
+  if(!name){name=q.replace(/^(my name is|i am|i'm|it's)\s+/i,'').split(' ')[0];return `Lovely to meet you, ${name}! Would you like a story, some art, or a big question answered?`}
+  return `Great question, ${name}! This is a demo reply. Connect the AI model here to answer "${q}".`}
+function send(q){q=q.trim();if(!q)return;say(q,'u');$('#inp').value='';setTimeout(()=>nexa(reply(q)),500)}
+$('#send').onclick=()=>send($('#inp').value);$('#inp').onkeydown=e=>{if(e.key==='Enter')send(e.target.value)};
+const SR=window.SpeechRecognition||window.webkitSpeechRecognition;let rec,live=false;
+function stopMic(){live=false;$('#mic').classList.remove('live');$('#wave').classList.remove('live');mood('')}
+$('#mic').onclick=()=>{
+  if(live){rec&&rec.stop();stopMic();return}
+  live=true;$('#mic').classList.add('live');$('#wave').classList.add('live');mood('listening');
+  if(SR){rec=new SR();rec.lang='en-NG';rec.onresult=e=>{stopMic();send(e.results[0][0].transcript)};rec.onerror=rec.onend=stopMic;rec.start()}
+  else setTimeout(()=>{stopMic();say('Voice input is not supported in this browser. Please type instead.','n')},2500)};
+let greeted=false;new IntersectionObserver(es=>{if(es[0].isIntersecting&&!greeted){greeted=true;setTimeout(()=>nexa('Hello! Welcome to the world of imagination and innovation. What’s your name?'),700)}},{root:snap,threshold:.7}).observe($('#talk'));
+/* ---- books / knowledge / chips ---- */
+[['📖','African folktales','Tales of Anansi, tortoises and clever hunters.'],['🇳🇬','Nigerian literature','Meet the books that shaped a nation.'],['✍️','Famous authors','Learn about Achebe, Adichie, Soyinka and more.'],['✨','Story Comes Alive','NEXA narrates while pictures appear.']]
+ .forEach(([i,t,d])=>{const c=document.createElement('button');c.className='card glass';c.innerHTML=`<span class="ico">${i}</span><b>${t}</b><span>${d}</span>`;c.onclick=()=>{$('#talk').scrollIntoView();setTimeout(()=>send('Tell me about: '+t),900)};$('#shelves').append(c)});
+['Science','Technology','History','Art','Literature','Innovation'].forEach((t,i,a)=>{const p=document.createElement('button');p.className='planet';p.textContent=t;p.style.setProperty('--a',i*360/a.length+'deg');p.onclick=()=>{$('#talk').scrollIntoView();setTimeout(()=>send('Teach me about '+t),900)};$('#orbit').append(p)});
+['A city floating above the clouds','A baobab tree that glows at night','A market on the moon','A river made of music'].forEach(t=>{const c=document.createElement('button');c.className='chip';c.textContent=t;c.onclick=()=>{$('#prompt').value=t;paint()};$('#chips').append(c)});
+/* ---- ARTIMIND (procedural demo; real image AI plugs in here) ---- */
+const ac=$("#artCanvas").getContext('2d');
+function rng(s){let h=2166136261;for(const c of s)h=Math.imul(h^c.charCodeAt(0),16777619);return()=>(h=Math.imul(h^h>>>15,2246822507)>>>0)/4294967296}
+function paint(){const t=$('#prompt').value.trim()||'a world of imagination',r=rng(t),w=600,h=400,hue=r()*360;
+  let g=ac.createLinearGradient(0,0,0,h);g.addColorStop(0,`hsl(${hue},70%,18%)`);g.addColorStop(1,`hsl(${hue+60},80%,45%)`);ac.fillStyle=g;ac.fillRect(0,0,w,h);
+  for(let i=0;i<90;i++){ac.fillStyle=`rgba(255,255,255,${r()*.8})`;ac.fillRect(r()*w,r()*h*.6,1.6,1.6)}
+  for(let i=0;i<7;i++){const x=r()*w,y=r()*h*.6,R=30+r()*70;g=ac.createRadialGradient(x,y,0,x,y,R);g.addColorStop(0,`hsla(${hue+r()*160},90%,65%,.8)`);g.addColorStop(1,'transparent');ac.fillStyle=g;ac.fillRect(x-R,y-R,R*2,R*2)}
+  for(let i=0;i<12;i++){const x=i*55+r()*20,bh=40+r()*150;ac.fillStyle=`hsla(${hue+200},60%,${10+r()*15}%,.9)`;ac.fillRect(x,h-bh,38,bh)}
+  ac.fillStyle='rgba(255,255,255,.85)';ac.font='600 18px sans-serif';ac.fillText(t.slice(0,48),18,h-14);
+  const im=new Image();im.src=$("#artCanvas").toDataURL('image/png');const e=$('#gal .empty');e&&e.remove();$('#gal').prepend(im);mood('happy');setTimeout(()=>mood(''),2500)}
+$('#paint').onclick=paint;$('#prompt').onkeydown=e=>{if(e.key==='Enter')paint()};paint();$('#gal').innerHTML='<div class="empty">No artwork yet. Create one in ARTIMIND.</div>';
+/* ---- creativity ---- */
+const ideas=['Invent a machine that turns dreams into songs.','Design a school where every classroom is a different country.','Write a story about a drum that remembers every village it visited.','Imagine a bridge between two planets. Who walks across it?','Create a superhero powered by kindness.'];let k=0;
+$('#sparkBtn').onclick=()=>{$('#spark').textContent=ideas[k++%ideas.length]};
+$('#toArt').onclick=()=>{const t=$('#spark').textContent;if(t.startsWith('Tap'))return;$('#prompt').value=t;$('#art').scrollIntoView()};
+</script>
+</body>
+</html>
