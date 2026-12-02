@@ -1,13 +1,16 @@
 @import "tailwindcss";
 
 :root {
-  --nexa-bg: #070913;
-  --nexa-surface: rgba(15, 22, 44, 0.72);
-  --nexa-border: rgba(148, 163, 184, 0.16);
-  --nexa-cyan: #22d3ee;
-  --nexa-amber: #f59e0b;
-  --nexa-emerald: #10b981;
-  --nexa-coral: #fb7185;
+  --ink: #080a1f;
+  --panel: rgba(255, 255, 255, 0.07);
+  --line: rgba(255, 255, 255, 0.16);
+  --text: #f3f1ff;
+  --dim: #b4b1d6;
+  --teal: #2de2c9;
+  --gold: #f5b83d;
+  --pink: #ff4d8d;
+  --violet: #7b5cff;
+  color-scheme: dark;
 }
 
 @theme inline {
@@ -16,89 +19,547 @@
   --font-mono: var(--font-mono);
 }
 
-/* Cosmic observatory atmospheric backdrop */
-.nexa-backdrop {
-  background-color: var(--nexa-bg);
-  background-image:
-    radial-gradient(circle at 18% 15%, rgba(34, 211, 238, 0.13), transparent 42%),
-    radial-gradient(circle at 82% 20%, rgba(245, 158, 11, 0.11), transparent 40%),
-    radial-gradient(circle at 50% 88%, rgba(16, 185, 129, 0.09), transparent 45%),
-    linear-gradient(180deg, #070913 0%, #0b1022 55%, #070913 100%);
+html,
+body {
+  height: 100%;
+  margin: 0;
+  background: var(--ink);
+  color: var(--text);
+  overflow: hidden;
+  padding-top: env(safe-area-inset-top, 0px);
+  padding-bottom: env(safe-area-inset-bottom, 0px);
 }
 
-/* Subtle futuristic dot matrix grid */
-.nexa-grid-overlay {
-  background-image: radial-gradient(rgba(148, 163, 184, 0.14) 1px, transparent 1px);
-  background-size: 28px 28px;
+:focus-visible {
+  outline: 3px solid var(--gold);
+  outline-offset: 3px;
 }
 
-/* Responsive display typography using clamp() */
-.nexa-hero-title {
-  font-size: clamp(1.5rem, 1.1rem + 1.8vw, 2.5rem);
+/* Cosmic drifting background blobs */
+.nexa-blobs {
+  position: fixed;
+  inset: 0;
+  z-index: 0;
+  overflow: hidden;
+  pointer-events: none;
+  transition: filter 1.4s ease;
+}
+
+.nexa-blob {
+  position: absolute;
+  border-radius: 50%;
+  filter: blur(72px);
+  opacity: 0.5;
+  animation: nexa-drift 18s ease-in-out infinite alternate;
+}
+
+.nexa-blob-1 {
+  width: 52vmax;
+  height: 52vmax;
+  background: var(--violet);
+  left: -15vmax;
+  top: -12vmax;
+}
+
+.nexa-blob-2 {
+  width: 44vmax;
+  height: 44vmax;
+  background: var(--teal);
+  right: -14vmax;
+  top: 25%;
+  animation-duration: 23s;
+}
+
+.nexa-blob-3 {
+  width: 38vmax;
+  height: 38vmax;
+  background: var(--pink);
+  left: 25%;
+  bottom: -20vmax;
+  animation-duration: 27s;
+}
+
+@keyframes nexa-drift {
+  to {
+    transform: translate(8vmax, 6vmax) scale(1.2);
+  }
+}
+
+/* Full-screen vertical scroll-snap container */
+.nexa-snap {
+  position: relative;
+  z-index: 1;
+  height: 100dvh;
+  overflow-y: auto;
+  scroll-snap-type: y mandatory;
+  scroll-behavior: smooth;
+}
+
+.nexa-section {
+  height: 100dvh;
+  min-height: 100dvh;
+  scroll-snap-align: start;
+  scroll-snap-stop: always;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 1rem;
+  padding: 4.5rem 1.2rem 5.6rem;
+  text-align: center;
+  position: relative;
+}
+
+/* Typography matching the design */
+.nexa-h1 {
+  font-family: var(--font-display);
+  margin: 0;
+  line-height: 1.04;
+  font-size: clamp(3.1rem, 10vw, 6.4rem);
+  letter-spacing: 0.14em;
+  background: linear-gradient(95deg, var(--teal) 0%, var(--gold) 48%, var(--pink) 82%, var(--violet) 100%);
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+}
+
+.nexa-h2 {
+  font-family: var(--font-display);
+  margin: 0;
   line-height: 1.15;
+  font-size: clamp(1.5rem, 4.2vw, 2.55rem);
+  color: var(--text);
 }
 
-.nexa-stage-subtitle {
-  font-size: clamp(0.95rem, 0.85rem + 0.45vw, 1.15rem);
+.nexa-lead {
+  margin: 0;
+  color: var(--dim);
+  max-width: 48ch;
+  line-height: 1.55;
+  font-size: clamp(1rem, 2.3vw, 1.18rem);
 }
 
-/* Compositor-friendly floating motion for NEXA mini-robot */
+.nexa-home-lead {
+  max-width: 44ch;
+  font-size: clamp(1.08rem, 2.4vw, 1.38rem);
+  color: #dad7f4;
+}
+
+/* Glass & Buttons */
+.nexa-glass {
+  background: var(--panel);
+  border: 1px solid var(--line);
+  border-radius: 26px;
+  backdrop-filter: blur(14px);
+  -webkit-backdrop-filter: blur(14px);
+}
+
+.nexa-btn {
+  position: relative;
+  border: 1px solid rgba(255, 255, 255, 0.28);
+  border-radius: 14px;
+  padding: 0.92rem 1.85rem;
+  font-weight: 700;
+  letter-spacing: 0.02em;
+  cursor: pointer;
+  background: linear-gradient(
+    115deg,
+    var(--teal) 0%,
+    var(--gold) 48%,
+    var(--pink) 85%,
+    var(--violet) 100%
+  );
+  color: #06081a;
+  box-shadow:
+    0 8px 28px rgba(45, 226, 201, 0.28),
+    0 4px 22px rgba(255, 77, 141, 0.24),
+    inset 0 1px 0 rgba(255, 255, 255, 0.45);
+  transition: transform 0.22s ease, box-shadow 0.22s ease, filter 0.22s ease;
+}
+
+.nexa-btn:hover {
+  transform: translateY(-2px) scale(1.03);
+  filter: brightness(1.06);
+  box-shadow:
+    0 12px 36px rgba(45, 226, 201, 0.45),
+    0 6px 30px rgba(255, 77, 141, 0.36),
+    inset 0 1px 0 rgba(255, 255, 255, 0.6);
+}
+
+.nexa-btn:active {
+  transform: translateY(0) scale(0.98);
+}
+
+.nexa-btn:disabled {
+  opacity: 0.45;
+  cursor: not-allowed;
+  transform: none;
+}
+
+.nexa-btn-hero {
+  padding: 1.08rem 2.4rem;
+  font-size: clamp(1rem, 2vw, 1.15rem);
+  border-radius: 16px;
+}
+
+.nexa-btn-ghost {
+  border-radius: 14px;
+  padding: 0.85rem 1.5rem;
+  font-weight: 600;
+  cursor: pointer;
+  background: rgba(11, 14, 40, 0.82);
+  color: var(--text);
+  border: 1px solid rgba(255, 255, 255, 0.18);
+  box-shadow: 0 4px 16px rgba(0, 0, 0, 0.28);
+  transition: transform 0.2s, border-color 0.2s, background-color 0.2s;
+}
+
+.nexa-btn-ghost:hover {
+  transform: translateY(-1px);
+  border-color: var(--teal);
+  background: rgba(20, 25, 62, 0.92);
+}
+
+/* Reveal stagger when section is active */
+.nexa-section .rv {
+  opacity: 0;
+  transform: translateY(26px);
+  transition: opacity 0.75s ease, transform 0.75s ease;
+}
+
+.nexa-section.on .rv {
+  opacity: 1;
+  transform: none;
+}
+
+.nexa-section.on .rv:nth-child(2) {
+  transition-delay: 0.1s;
+}
+.nexa-section.on .rv:nth-child(3) {
+  transition-delay: 0.2s;
+}
+.nexa-section.on .rv:nth-child(4) {
+  transition-delay: 0.3s;
+}
+.nexa-section.on .rv:nth-child(5) {
+  transition-delay: 0.4s;
+}
+
+/* Animated NEXA Mini-Robot Face */
+.nexa-face {
+  width: min(68vw, 350px, 41dvh);
+  aspect-ratio: 1;
+  position: relative;
+  filter: drop-shadow(0 0 44px rgba(45, 226, 201, 0.58));
+  animation: nexa-float 6s ease-in-out infinite;
+  transition: filter 0.35s ease;
+}
+
+.nexa-face.small {
+  width: min(32vw, 145px, 19dvh);
+}
+
+.nexa-face:hover {
+  filter: drop-shadow(0 0 60px rgba(255, 77, 141, 0.58));
+}
+
+.nexa-face svg {
+  width: 100%;
+  height: 100%;
+  overflow: visible;
+}
+
+.nexa-halo {
+  animation: nexa-spin 14s linear infinite;
+  transform-origin: 100px 100px;
+}
+
+.nexa-halo2 {
+  animation: nexa-spin 22s linear infinite reverse;
+  transform-origin: 100px 100px;
+}
+
+.nexa-eye {
+  transform-origin: center;
+  transform-box: fill-box;
+  animation: nexa-blink 5s infinite;
+}
+
+.nexa-face.listening .nexa-eye {
+  animation: none;
+}
+
+.nexa-ant {
+  animation: nexa-ant 1.6s ease-in-out infinite;
+  transform-origin: 100px 20px;
+}
+
+.nexa-led {
+  animation: nexa-led 1.8s ease-in-out infinite;
+}
+
+.nexa-led-2 {
+  animation-delay: 0.6s;
+}
+
+@keyframes nexa-spin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+@keyframes nexa-blink {
+  0%,
+  94%,
+  100% {
+    transform: scaleY(1);
+  }
+  97% {
+    transform: scaleY(0.08);
+  }
+}
+
 @keyframes nexa-float {
-  0%,
-  100% {
-    transform: translate3d(0, 0, 0);
-  }
   50% {
-    transform: translate3d(0, -8px, 0);
+    transform: translateY(-12px);
   }
 }
 
-@keyframes nexa-pulse-ring {
-  0% {
-    transform: scale(0.95);
-    opacity: 0.7;
-  }
-  70% {
-    transform: scale(1.14);
-    opacity: 0;
-  }
-  100% {
-    transform: scale(1.14);
-    opacity: 0;
+@keyframes nexa-ant {
+  50% {
+    transform: scale(1.35);
+    opacity: 0.72;
   }
 }
 
-@keyframes nexa-antenna-glow {
-  0%,
-  100% {
-    opacity: 0.75;
+@keyframes nexa-led {
+  50% {
+    opacity: 0.2;
+  }
+}
+
+/* Talk mic & voice wave */
+.nexa-mic {
+  width: 68px;
+  height: 68px;
+  border-radius: 50%;
+  border: 0;
+  cursor: pointer;
+  background: linear-gradient(135deg, var(--pink), var(--violet));
+  position: relative;
+  display: grid;
+  place-items: center;
+  flex: none;
+  box-shadow: 0 0 26px rgba(255, 77, 141, 0.35);
+  transition: transform 0.2s;
+}
+
+.nexa-mic:hover {
+  transform: scale(1.05);
+}
+
+.nexa-mic::before,
+.nexa-mic::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  border-radius: 50%;
+  border: 2px solid var(--pink);
+  opacity: 0;
+  pointer-events: none;
+}
+
+.nexa-mic.live::before {
+  animation: nexa-ring 1.6s infinite;
+}
+
+.nexa-mic.live::after {
+  animation: nexa-ring 1.6s 0.8s infinite;
+}
+
+@keyframes nexa-ring {
+  from {
     transform: scale(1);
+    opacity: 0.9;
   }
+  to {
+    transform: scale(2);
+    opacity: 0;
+  }
+}
+
+.nexa-wave {
+  display: flex;
+  gap: 4px;
+  height: 26px;
+  align-items: center;
+  opacity: 0.25;
+  transition: opacity 0.3s;
+}
+
+.nexa-wave i {
+  width: 5px;
+  height: 6px;
+  border-radius: 3px;
+  background: var(--teal);
+  display: block;
+}
+
+.nexa-wave.live {
+  opacity: 1;
+}
+
+.nexa-wave.live i {
+  animation: nexa-bars 0.9s ease-in-out infinite alternate;
+}
+
+.nexa-wave i:nth-child(2n) {
+  animation-delay: 0.15s !important;
+}
+.nexa-wave i:nth-child(3n) {
+  animation-delay: 0.3s !important;
+}
+
+@keyframes nexa-bars {
+  to {
+    height: 26px;
+  }
+}
+
+@keyframes nexa-pop {
+  from {
+    transform: scale(0.88);
+    opacity: 0;
+  }
+}
+
+.nexa-msg-pop {
+  animation: nexa-pop 0.32s ease-out;
+}
+
+/* Books floating shelf cards */
+.nexa-book-card {
+  flex: 1 1 200px;
+  max-width: 240px;
+  padding: 1.2rem;
+  cursor: pointer;
+  text-align: left;
+  transition: transform 0.3s, border-color 0.3s;
+}
+
+.nexa-book-card:hover,
+.nexa-book-card:focus-visible {
+  transform: translateY(-8px) rotate(-1deg);
+  border-color: var(--gold);
+}
+
+.nexa-ico {
+  font-size: 2rem;
+  display: inline-block;
+  animation: nexa-float 5s ease-in-out infinite;
+}
+
+.nexa-book-card:nth-child(2n) .nexa-ico {
+  animation-delay: -2s;
+}
+
+/* Knowledge Explorer Orbiting Planets */
+.nexa-orbit {
+  position: relative;
+  width: min(80vw, 340px);
+  aspect-ratio: 1;
+  margin: 0.5rem 0;
+}
+
+.nexa-orbit-core {
+  position: absolute;
+  inset: 31%;
+  border-radius: 50%;
+  display: grid;
+  place-items: center;
+  font-family: var(--font-display);
+  font-size: 0.88rem;
+  font-weight: 700;
+  background: radial-gradient(circle, var(--violet), transparent 72%);
+  border: 1px solid rgba(123, 92, 255, 0.45);
+  animation: nexa-core-pulse 3s infinite;
+}
+
+@keyframes nexa-core-pulse {
   50% {
-    opacity: 1;
-    transform: scale(1.18);
+    transform: scale(1.13);
   }
 }
 
-.nexa-bot-float {
-  @media (prefers-reduced-motion: no-preference) {
-    animation: nexa-float 4.2s ease-in-out infinite;
+.nexa-planet {
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  margin: -36px 0 0 -36px;
+  width: 72px;
+  height: 72px;
+  border-radius: 50%;
+  display: grid;
+  place-items: center;
+  font-size: 0.72rem;
+  font-weight: 600;
+  border: 1px solid var(--line);
+  background: rgba(8, 10, 31, 0.82);
+  color: var(--text);
+  cursor: pointer;
+  animation: nexa-orb 36s linear infinite;
+  --r: min(34vw, 145px);
+  transition: border-color 0.25s, background-color 0.25s;
+}
+
+.nexa-planet:hover,
+.nexa-planet:focus-visible {
+  border-color: var(--gold);
+  background: rgba(245, 184, 61, 0.22);
+}
+
+@keyframes nexa-orb {
+  from {
+    transform: rotate(var(--a)) translateX(var(--r)) rotate(calc(-1 * var(--a)));
+  }
+  to {
+    transform: rotate(calc(var(--a) + 360deg)) translateX(var(--r))
+      rotate(calc(-1 * var(--a) - 360deg));
   }
 }
 
-.nexa-mic-ring {
-  @media (prefers-reduced-motion: no-preference) {
-    animation: nexa-pulse-ring 1.8s cubic-bezier(0.2, 0.8, 0.2, 1) infinite;
-  }
+/* Progress dots */
+.nexa-dots {
+  position: fixed;
+  z-index: 20;
+  right: 16px;
+  top: 50%;
+  transform: translateY(-50%);
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
 }
 
-.nexa-antenna-orb {
-  @media (prefers-reduced-motion: no-preference) {
-    animation: nexa-antenna-glow 2.4s ease-in-out infinite;
-  }
+.nexa-dots button {
+  width: 12px;
+  height: 12px;
+  border-radius: 50%;
+  border: 1.5px solid var(--dim);
+  background: transparent;
+  padding: 0;
+  cursor: pointer;
+  transition: transform 0.3s, background-color 0.3s, border-color 0.3s,
+    box-shadow 0.3s;
 }
 
-/* Native <dialog> modal animations & scroll containment */
+.nexa-dots button.on {
+  background: var(--gold);
+  border-color: var(--gold);
+  transform: scale(1.45);
+  box-shadow: 0 0 14px var(--gold);
+}
+
+/* Native <dialog> modal animations */
 dialog:modal {
   overscroll-behavior: contain;
   transition:
@@ -113,41 +574,56 @@ dialog:modal {
 @starting-style {
   dialog:modal[open] {
     opacity: 0;
-    transform: translateY(10px) scale(0.97);
+    transform: translateY(12px) scale(0.97);
   }
 }
 
 dialog::backdrop {
-  background: rgba(3, 6, 17, 0.76);
-  backdrop-filter: blur(8px);
+  background: rgba(5, 6, 22, 0.78);
+  backdrop-filter: blur(10px);
   overflow: hidden;
   overscroll-behavior: contain;
 }
 
-/* Smooth custom scrollbars for transcript & shelves */
+/* Custom thin scrollbar */
 .nexa-scroll::-webkit-scrollbar {
   width: 6px;
   height: 6px;
 }
-
 .nexa-scroll::-webkit-scrollbar-track {
   background: transparent;
 }
-
 .nexa-scroll::-webkit-scrollbar-thumb {
-  background: rgba(148, 163, 184, 0.25);
+  background: rgba(255, 255, 255, 0.2);
   border-radius: 9999px;
 }
 
-.nexa-scroll::-webkit-scrollbar-thumb:hover {
-  background: rgba(34, 211, 238, 0.45);
+@media (max-width: 700px) {
+  .nexa-dots {
+    display: none;
+  }
+  .nexa-mic {
+    width: 58px;
+    height: 58px;
+  }
 }
 
-/* View transition names for smooth NEXA docking */
+@media (max-height: 660px) {
+  .nexa-face {
+    width: 32dvh;
+  }
+  .nexa-h1 {
+    font-size: 2.5rem;
+  }
+}
+
 @media (prefers-reduced-motion: reduce) {
-  ::view-transition-group(*),
-  ::view-transition-old(*),
-  ::view-transition-new(*) {
+  *,
+  *::before,
+  *::after {
     animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
   }
 }

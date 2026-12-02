@@ -1,61 +1,173 @@
 "use client";
 
 import React, { useCallback, useEffect, useRef, useState } from "react";
-import { ArtimindWorld } from "@/components/ArtimindWorld";
-import { BooksWorld } from "@/components/BooksWorld";
-import { CompanionHub } from "@/components/CompanionHub";
-import { ControlDock } from "@/components/ControlDock";
-import { GalleryView } from "@/components/GalleryView";
+import Image from "next/image";
+import { Download, Mic, MicOff, Sparkles, X } from "lucide-react";
 import { GuideDialog } from "@/components/GuideDialog";
-import { KnowledgeWorld } from "@/components/KnowledgeWorld";
+import { NexaRobot } from "@/components/NexaRobot";
+import { ParticleBackdrop } from "@/components/ParticleBackdrop";
+import { StoryDialog } from "@/components/StoryDialog";
 import { TopBar } from "@/components/TopBar";
 import { useNexaVoice } from "@/hooks/useNexaVoice";
 import { runDemoCompanionTurn } from "@/lib/demo-engine";
-import { SAMPLE_GALLERY_ARTWORKS } from "@/lib/nexa-data";
 import { extractVisitorName } from "@/lib/nexa-persona";
 import type {
   GalleryArtwork,
   NexaExpression,
-  NexaLanguage,
   NexaMessage,
-  NexaWorld,
 } from "@/types/nexa";
 
-const WELCOME_MESSAGE =
-  "Hello! Welcome to the world of imagination and innovation at Kwabafest. Tap the microphone or type below to say hello—what's your name?";
+type SectionId =
+  | "home"
+  | "talk"
+  | "books"
+  | "art"
+  | "know"
+  | "create"
+  | "gallery";
 
-function createInitialMessages(): NexaMessage[] {
-  return [
-    {
-      id: "welcome-1",
-      role: "nexa",
-      text: WELCOME_MESSAGE,
-      timestamp: 0,
-      world: "hub",
-      expression: "welcoming",
-    },
-  ];
+const SECTIONS: Array<{ id: SectionId; name: string; hue: number }> = [
+  { id: "home", name: "Home", hue: 0 },
+  { id: "talk", name: "Talk", hue: 70 },
+  { id: "books", name: "Books", hue: 140 },
+  { id: "art", name: "ARTIMIND", hue: 215 },
+  { id: "know", name: "Knowledge", hue: 290 },
+  { id: "create", name: "Creativity", hue: 330 },
+  { id: "gallery", name: "Gallery", hue: 40 },
+];
+
+const BOOK_SHELVES = [
+  {
+    icon: "📖",
+    title: "African folktales",
+    desc: "Tales of Anansi, tortoises and clever hunters.",
+    action: "story" as const,
+    storyId: "tortoise-magic-drum",
+  },
+  {
+    icon: "🇳🇬",
+    title: "Nigerian literature",
+    desc: "Meet the books that shaped a nation.",
+    action: "ask" as const,
+    prompt: "Tell me about classic and modern Nigerian literature!",
+  },
+  {
+    icon: "✍️",
+    title: "Famous authors",
+    desc: "Learn about Achebe, Adichie, Soyinka and more.",
+    action: "ask" as const,
+    prompt:
+      "Introduce famous Nigerian authors like Chinua Achebe, Chimamanda Ngozi Adichie, Wole Soyinka, and Nnedi Okorafor.",
+  },
+  {
+    icon: "✨",
+    title: "Story Comes Alive",
+    desc: "NEXA narrates while pictures appear.",
+    action: "story" as const,
+    storyId: "city-of-talking-stars",
+  },
+];
+
+const ORBIT_PLANETS = [
+  "Science",
+  "Technology",
+  "History",
+  "Art",
+  "Literature",
+  "Innovation",
+];
+
+const ART_CHIPS = [
+  "A city floating above the clouds",
+  "A baobab tree that glows at night",
+  "A market on the moon",
+  "A river made of music",
+];
+
+const CREATIVE_SPARKS = [
+  "Invent a machine that turns dreams into songs.",
+  "Design a school where every classroom is a different country.",
+  "Write a story about a drum that remembers every village it visited.",
+  "Imagine a bridge between two planets. Who walks across it?",
+  "Create a superhero powered by kindness.",
+  "A city in 2100 where buildings float, trees generate electricity, and cars fly.",
+];
+
+const TALK_GREETING =
+  "Hello! Welcome to the world of imagination and innovation. What’s your name?";
+
+function rngHash(seedText: string) {
+  let h = 2166136261;
+  for (let i = 0; i < seedText.length; i += 1) {
+    h = Math.imul(h ^ seedText.charCodeAt(i), 16777619);
+  }
+  return () => {
+    h = Math.imul(h ^ (h >>> 15), 2246822507) >>> 0;
+    return h / 4294967296;
+  };
 }
 
 export function NexaExperience() {
-  const [world, setWorld] = useState<NexaWorld>("hub");
+  const [activeSection, setActiveSection] = useState<SectionId>("home");
   const [expression, setExpression] = useState<NexaExpression>("welcoming");
   const [visitorName, setVisitorName] = useState<string | null>(null);
   const [interactionId, setInteractionId] = useState<string | null>(null);
-  const [language, setLanguage] = useState<NexaLanguage>("en");
-  const [messages, setMessages] = useState<NexaMessage[]>(createInitialMessages);
+  const [messages, setMessages] = useState<NexaMessage[]>([]);
+  const [chatInput, setChatInput] = useState("");
   const [isThinking, setIsThinking] = useState(false);
   const [liveAvailable, setLiveAvailable] = useState(false);
-  const [guideOpen, setGuideOpen] = useState(false);
-  const [gallery, setGallery] = useState<GalleryArtwork[]>(SAMPLE_GALLERY_ARTWORKS);
 
-  const lastActivityRef = useRef<number>(0);
+  // ARTIMIND state
+  const [artPrompt, setArtPrompt] = useState(ART_CHIPS[0]);
+  const [isPainting, setIsPainting] = useState(false);
+  const [gallery, setGallery] = useState<GalleryArtwork[]>([]);
+  const [selectedArtwork, setSelectedArtwork] = useState<GalleryArtwork | null>(
+    null
+  );
+
+  // Creativity Spark state
+  const [sparkIndex, setSparkIndex] = useState(-1);
+
+  // Modals
+  const [guideOpen, setGuideOpen] = useState(false);
+  const [storyModal, setStoryModal] = useState<{
+    open: boolean;
+    storyId: string;
+  }>({ open: false, storyId: "tortoise-magic-drum" });
+
+  // DOM Refs
+  const snapRef = useRef<HTMLElement | null>(null);
+  const sectionRefs = useRef<Record<SectionId, HTMLElement | null>>({
+    home: null,
+    talk: null,
+    books: null,
+    art: null,
+    know: null,
+    create: null,
+    gallery: null,
+  });
+  const tabRefs = useRef<Record<SectionId, HTMLButtonElement | null>>({
+    home: null,
+    talk: null,
+    books: null,
+    art: null,
+    know: null,
+    create: null,
+    gallery: null,
+  });
+  const chatScrollRef = useRef<HTMLDivElement | null>(null);
+  const artCanvasRef = useRef<HTMLCanvasElement | null>(null);
+  const galleryDialogRef = useRef<HTMLDialogElement | null>(null);
+
+  const greetedRef = useRef(false);
+  const lastActivityRef = useRef(0);
+  const handleSendRef = useRef<(text: string) => void>(() => {});
 
   useEffect(() => {
     lastActivityRef.current = Date.now();
   }, []);
 
-  // Check whether GEMINI_API_KEY is configured on server
+  // Check Gemini backend availability
   useEffect(() => {
     let active = true;
     fetch("/api/health")
@@ -65,28 +177,11 @@ export function NexaExperience() {
           setLiveAvailable(data.liveAvailable);
         }
       })
-      .catch(() => {
-        // Keep demo mode silently
-      });
+      .catch(() => {});
     return () => {
       active = false;
     };
   }, []);
-
-  const switchWorld = useCallback((nextWorld: NexaWorld) => {
-    lastActivityRef.current = Date.now();
-    const doc = document as Document & {
-      startViewTransition?: (cb: () => void) => void;
-    };
-    const reduced = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
-    if (doc.startViewTransition && !reduced) {
-      doc.startViewTransition(() => setWorld(nextWorld));
-    } else {
-      setWorld(nextWorld);
-    }
-  }, []);
-
-  const handleSendRef = useRef<(text: string) => void>(() => {});
 
   const voice = useNexaVoice({
     onTranscript: (spokenText) => {
@@ -94,16 +189,156 @@ export function NexaExperience() {
     },
   });
 
-  // Derive visual expression smoothly from active voice state
   const activeExpression: NexaExpression = voice.isListening
     ? "listening"
     : isThinking
       ? "thinking"
       : voice.isSpeaking
-        ? world === "books"
+        ? storyModal.open
           ? "storytelling"
           : "speaking"
         : expression;
+
+  const scrollToSection = useCallback((id: SectionId) => {
+    lastActivityRef.current = Date.now();
+    sectionRefs.current[id]?.scrollIntoView({ behavior: "smooth" });
+  }, []);
+
+  // Scroll chat to bottom whenever messages update
+  useEffect(() => {
+    const el = chatScrollRef.current;
+    if (el) {
+      el.scrollTop = el.scrollHeight;
+    }
+  }, [messages, isThinking]);
+
+  // Lightbox modal control
+  useEffect(() => {
+    const dlg = galleryDialogRef.current;
+    if (!dlg) return;
+    if (selectedArtwork && !dlg.open) {
+      dlg.showModal();
+    } else if (!selectedArtwork && dlg.open) {
+      dlg.close();
+    }
+  }, [selectedArtwork]);
+
+  // Procedural Canvas Artimind painter (also supports Live Gemini Image drawing)
+  const paintArtwork = useCallback(
+    async (customPrompt?: string, addToGallery = true) => {
+      const promptText = (customPrompt ?? artPrompt).trim() || "a world of imagination";
+      const canvas = artCanvasRef.current;
+      if (!canvas) return;
+      const ctx = canvas.getContext("2d");
+      if (!ctx) return;
+
+      lastActivityRef.current = Date.now();
+      setIsPainting(true);
+      setExpression("imagining");
+
+      let finalImageUrl = "";
+
+      // Try Live Gemini Image API first if configured
+      if (liveAvailable) {
+        try {
+          const res = await fetch("/api/artimind", {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({ prompt: promptText, style: "Afrofuturism" }),
+          });
+          const data = (await res.json()) as {
+            demoFallback?: boolean;
+            imageUrl?: string;
+          };
+          if (!data.demoFallback && data.imageUrl) {
+            finalImageUrl = data.imageUrl;
+            await new Promise<void>((resolve) => {
+              const img = new window.Image();
+              img.onload = () => {
+                ctx.clearRect(0, 0, canvas.width, canvas.height);
+                ctx.drawImage(img, 0, 0, canvas.width, canvas.height);
+                resolve();
+              };
+              img.onerror = () => resolve();
+              img.src = data.imageUrl!;
+            });
+          }
+        } catch {
+          // Fallback cleanly to procedural canvas art below
+        }
+      }
+
+      if (!finalImageUrl) {
+        // Procedural generative cosmic canvas matching the HTML design
+        const r = rngHash(promptText);
+        const w = canvas.width;
+        const h = canvas.height;
+        const hue = r() * 360;
+
+        const bgGrad = ctx.createLinearGradient(0, 0, 0, h);
+        bgGrad.addColorStop(0, `hsl(${hue}, 70%, 16%)`);
+        bgGrad.addColorStop(1, `hsl(${hue + 60}, 80%, 42%)`);
+        ctx.fillStyle = bgGrad;
+        ctx.fillRect(0, 0, w, h);
+
+        for (let i = 0; i < 95; i += 1) {
+          ctx.fillStyle = `rgba(255,255,255,${r() * 0.85})`;
+          ctx.fillRect(r() * w, r() * h * 0.65, 1.8, 1.8);
+        }
+
+        for (let i = 0; i < 7; i += 1) {
+          const x = r() * w;
+          const y = r() * h * 0.6;
+          const rad = 32 + r() * 75;
+          const orbGrad = ctx.createRadialGradient(x, y, 0, x, y, rad);
+          orbGrad.addColorStop(0, `hsla(${hue + r() * 160}, 90%, 66%, 0.8)`);
+          orbGrad.addColorStop(1, "transparent");
+          ctx.fillStyle = orbGrad;
+          ctx.fillRect(x - rad, y - rad, rad * 2, rad * 2);
+        }
+
+        for (let i = 0; i < 12; i += 1) {
+          const x = i * 55 + r() * 20;
+          const bh = 42 + r() * 155;
+          ctx.fillStyle = `hsla(${hue + 200}, 60%, ${10 + r() * 15}%, 0.92)`;
+          ctx.fillRect(x, h - bh, 38, bh);
+        }
+
+        ctx.fillStyle = "rgba(255,255,255,0.88)";
+        ctx.font = "600 18px sans-serif";
+        ctx.fillText(promptText.slice(0, 48), 18, h - 16);
+
+        finalImageUrl = canvas.toDataURL("image/png");
+      }
+
+      if (addToGallery && finalImageUrl) {
+        const item: GalleryArtwork = {
+          id: `art-${Date.now()}`,
+          title:
+            promptText.length > 42
+              ? `${promptText.slice(0, 42)}…`
+              : promptText,
+          prompt: promptText,
+          style: liveAvailable ? "Gemini AI Art" : "ARTIMIND Canvas",
+          creatorName: visitorName ?? "Kwabafest Visitor",
+          imageUrl: finalImageUrl,
+          createdAt: Date.now(),
+        };
+        setGallery((prev) => [item, ...prev]);
+      }
+
+      setIsPainting(false);
+      setExpression("happy");
+      setTimeout(() => setExpression("idle"), 2400);
+    },
+    [artPrompt, liveAvailable, visitorName]
+  );
+
+  // Paint initial showcase canvas once on mount without cluttering empty gallery
+  useEffect(() => {
+    void paintArtwork(ART_CHIPS[0], false);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
 
   const handleSendMessage = useCallback(
     async (rawText: string) => {
@@ -114,26 +349,26 @@ export function NexaExperience() {
       voice.stopSpeaking();
 
       const userMsg: NexaMessage = {
-        id: `user-${Date.now()}`,
+        id: `u-${Date.now()}`,
         role: "user",
         text: clean,
         timestamp: Date.now(),
-        world,
       };
 
-      const lastNexaMsg = [...messages].reverse().find((m) => m.role === "nexa");
+      const lastNexa = [...messages].reverse().find((m) => m.role === "nexa");
       const justAskedName = Boolean(
-        lastNexaMsg?.text.toLowerCase().includes("what's your name")
+        lastNexa?.text.toLowerCase().includes("what’s your name") ||
+          lastNexa?.text.toLowerCase().includes("what's your name")
       );
 
       setMessages((prev) => [...prev, userMsg]);
+      setChatInput("");
       setIsThinking(true);
       setExpression("thinking");
 
       let replyText = "";
       let nextExpr: NexaExpression = "speaking";
-      let nextWorld: NexaWorld | undefined;
-      let nextVisitorName = visitorName;
+      let nextName = visitorName;
 
       try {
         const res = await fetch("/api/chat", {
@@ -143,10 +378,9 @@ export function NexaExperience() {
             message: clean,
             visitorName,
             interactionId,
-            language,
+            language: "en",
           }),
         });
-
         const data = (await res.json()) as {
           demoFallback?: boolean;
           text?: string;
@@ -157,8 +391,8 @@ export function NexaExperience() {
         if (!data.demoFallback && data.text) {
           replyText = data.text;
           if (data.interactionId) setInteractionId(data.interactionId);
-          const foundName = data.detectedName ?? extractVisitorName(clean);
-          if (foundName) nextVisitorName = foundName;
+          const found = data.detectedName ?? extractVisitorName(clean);
+          if (found) nextName = found;
         } else {
           await new Promise((r) => setTimeout(r, 420));
           const demo = runDemoCompanionTurn({
@@ -168,8 +402,7 @@ export function NexaExperience() {
           });
           replyText = demo.text;
           nextExpr = demo.expression;
-          nextWorld = demo.suggestedWorld;
-          if (demo.detectedName) nextVisitorName = demo.detectedName;
+          if (demo.detectedName) nextName = demo.detectedName;
         }
       } catch {
         const demo = runDemoCompanionTurn({
@@ -179,20 +412,18 @@ export function NexaExperience() {
         });
         replyText = demo.text;
         nextExpr = demo.expression;
-        nextWorld = demo.suggestedWorld;
-        if (demo.detectedName) nextVisitorName = demo.detectedName;
+        if (demo.detectedName) nextName = demo.detectedName;
       }
 
-      if (nextVisitorName !== visitorName) {
-        setVisitorName(nextVisitorName);
+      if (nextName !== visitorName) {
+        setVisitorName(nextName);
       }
 
       const nexaMsg: NexaMessage = {
-        id: `nexa-${Date.now()}`,
+        id: `n-${Date.now()}`,
         role: "nexa",
         text: replyText,
         timestamp: Date.now(),
-        world: nextWorld ?? world,
         expression: nextExpr,
       };
 
@@ -200,118 +431,131 @@ export function NexaExperience() {
       setIsThinking(false);
       setExpression(nextExpr);
 
-      if (nextWorld && nextWorld !== world) {
-        switchWorld(nextWorld);
-      }
-
       voice.speak(replyText, {
         onEnd: () => setExpression("idle"),
       });
     },
-    [
-      interactionId,
-      isThinking,
-      language,
-      messages,
-      switchWorld,
-      visitorName,
-      voice,
-      world,
-    ]
+    [interactionId, isThinking, messages, visitorName, voice]
   );
 
   useEffect(() => {
     handleSendRef.current = handleSendMessage;
   }, [handleSendMessage]);
 
+  // IntersectionObserver for scroll-snap sections, active pill/dot sync, hue shift, and Talk auto-greet
+  useEffect(() => {
+    const root = snapRef.current;
+    if (!root) return;
+
+    const observer = new IntersectionObserver(
+      (entries) => {
+        for (const entry of entries) {
+          if (entry.isIntersecting) {
+            const id = entry.target.id as SectionId;
+            setActiveSection(id);
+            tabRefs.current[id]?.scrollIntoView({
+              inline: "center",
+              block: "nearest",
+            });
+
+            if (id === "talk" && !greetedRef.current) {
+              greetedRef.current = true;
+              setTimeout(() => {
+                setMessages((prev) => {
+                  if (prev.length > 0) return prev;
+                  return [
+                    {
+                      id: `greet-${Date.now()}`,
+                      role: "nexa",
+                      text: TALK_GREETING,
+                      timestamp: Date.now(),
+                      expression: "welcoming",
+                    },
+                  ];
+                });
+                voice.speak(TALK_GREETING, {
+                  onEnd: () => setExpression("idle"),
+                });
+              }, 550);
+            }
+          }
+        }
+      },
+      { root, threshold: 0.6 }
+    );
+
+    for (const sec of SECTIONS) {
+      const el = sectionRefs.current[sec.id];
+      if (el) observer.observe(el);
+    }
+
+    return () => observer.disconnect();
+  }, [voice]);
+
   const handleNewVisitor = useCallback(() => {
     voice.stopSpeaking();
     voice.stopListening();
     setVisitorName(null);
     setInteractionId(null);
-    setLanguage("en");
-    setMessages(createInitialMessages());
+    setMessages([]);
+    greetedRef.current = false;
     setExpression("welcoming");
-    switchWorld("hub");
     lastActivityRef.current = Date.now();
-  }, [switchWorld, voice]);
+    scrollToSection("home");
+  }, [scrollToSection, voice]);
 
-  // Auto-reset kiosk session after 120s of inactivity if visitor has started chatting
+  // Auto-reset kiosk session after 120s of inactivity
   useEffect(() => {
     const timer = setInterval(() => {
-      const idleMs = Date.now() - lastActivityRef.current;
-      if (idleMs > 120_000 && (visitorName || messages.length > 1)) {
+      if (
+        Date.now() - lastActivityRef.current > 120_000 &&
+        (visitorName || messages.length > 1)
+      ) {
         handleNewVisitor();
       }
     }, 15_000);
     return () => clearInterval(timer);
   }, [handleNewVisitor, messages.length, visitorName]);
 
-  // Desktop Spacebar Push-to-Talk shortcut when not typing in an input
+  // Spacebar Push-to-Talk shortcut on Talk section (when not typing)
   useEffect(() => {
     const onKeyDown = (e: KeyboardEvent) => {
       if (e.code !== "Space" || e.repeat) return;
       const tag = (e.target as HTMLElement | null)?.tagName;
       if (tag === "INPUT" || tag === "TEXTAREA" || tag === "BUTTON") return;
-      e.preventDefault();
-      voice.toggleListening();
+      if (activeSection === "talk") {
+        e.preventDefault();
+        voice.toggleListening();
+      }
     };
     window.addEventListener("keydown", onKeyDown);
     return () => window.removeEventListener("keydown", onKeyDown);
-  }, [voice]);
+  }, [activeSection, voice]);
 
-  const handleTapRobot = () => {
-    lastActivityRef.current = Date.now();
-    setExpression("happy");
-    const greeting = visitorName
-      ? `Hey ${visitorName}! Ready to imagine something amazing together?`
-      : "Hello! Welcome to Kwabafest. Tell me your name or pick a world to explore!";
-    voice.speak(greeting, {
-      onEnd: () => setExpression("idle"),
-    });
-  };
+  const activeHue =
+    SECTIONS.find((s) => s.id === activeSection)?.hue ?? 0;
 
-  const handleSelectLanguage = (nextLang: NexaLanguage) => {
-    lastActivityRef.current = Date.now();
-    setLanguage(nextLang);
-    if (nextLang !== "en") {
-      const label = nextLang === "yo" ? "Yoruba" : "Hausa";
-      const notice: NexaMessage = {
-        id: `lang-${Date.now()}`,
-        role: "nexa",
-        text: `${label} mode is queued for Phase 4 multilingual tuning (powered natively by Gemini 3.8 Live!). Switching prompt preference to ${label}.`,
-        timestamp: Date.now(),
-        expression: "happy",
-      };
-      setMessages((prev) => [...prev, notice]);
-      voice.speak(notice.text);
-    }
-  };
+  const sparkText =
+    sparkIndex < 0
+      ? "Tap the button for an idea."
+      : CREATIVE_SPARKS[sparkIndex % CREATIVE_SPARKS.length];
 
-  const handleAskFromWorld = (prompt: string) => {
-    switchWorld("hub");
-    handleSendMessage(prompt);
-  };
-
-  const handleSaveToGallery = (art: GalleryArtwork) => {
-    setGallery((prev) => [art, ...prev]);
+  const handleSparkToArt = () => {
+    if (sparkIndex < 0) return;
+    setArtPrompt(sparkText);
+    scrollToSection("art");
+    setTimeout(() => {
+      void paintArtwork(sparkText, true);
+    }, 450);
   };
 
   return (
-    <div className="nexa-backdrop relative flex min-h-dvh flex-col">
-      {/* Subtle dot grid texture */}
-      <div
-        aria-hidden="true"
-        className="nexa-grid-overlay pointer-events-none fixed inset-0 opacity-35"
-      />
+    <>
+      <ParticleBackdrop hue={activeHue} />
 
       <TopBar
-        world={world}
-        onSelectWorld={switchWorld}
         visitorName={visitorName}
         liveAvailable={liveAvailable}
-        language={language}
-        onSelectLanguage={handleSelectLanguage}
         isMuted={voice.isMuted}
         onToggleMute={() => {
           if (!voice.isMuted) voice.stopSpeaking();
@@ -319,91 +563,504 @@ export function NexaExperience() {
         }}
         onNewVisitor={handleNewVisitor}
         onOpenGuide={() => setGuideOpen(true)}
+        onGoHome={() => scrollToSection("home")}
       />
 
-      <main className="relative z-10 flex-1 pb-4">
-        {world === "hub" && (
-          <CompanionHub
-            expression={activeExpression}
-            audioLevel={voice.audioLevel}
-            visitorName={visitorName}
-            messages={messages}
-            isThinking={isThinking}
-            onTapRobot={handleTapRobot}
-            onQuickPrompt={handleSendMessage}
-            onSelectWorld={switchWorld}
+      {/* Right Side Vertical Dots (#dots) */}
+      <nav className="nexa-dots" aria-label="Pages">
+        {SECTIONS.map((s) => (
+          <button
+            key={s.id}
+            type="button"
+            aria-label={s.name}
+            onClick={() => scrollToSection(s.id)}
+            className={activeSection === s.id ? "on" : ""}
           />
-        )}
+        ))}
+      </nav>
 
-        {world === "artimind" && (
-          <ArtimindWorld
-            visitorName={visitorName}
-            liveAvailable={liveAvailable}
-            expression={activeExpression}
-            audioLevel={voice.audioLevel}
-            onSetExpression={setExpression}
-            onSaveToGallery={handleSaveToGallery}
-            onSpeakFeedback={(text) => voice.speak(text)}
-          />
-        )}
+      {/* Bottom Floating Dark Glass Nav Bar (#tabs) */}
+      <nav
+        aria-label="Sections"
+        className="fixed bottom-[calc(14px+env(safe-area-inset-bottom,0px))] left-1/2 z-20 flex max-w-[96vw] -translate-x-1/2 gap-1 overflow-x-auto rounded-2xl border border-white/14 bg-[#06081a]/90 p-1.5 shadow-[0_12px_36px_rgba(0,0,0,0.65)] backdrop-blur-xl"
+      >
+        {SECTIONS.map((s) => {
+          const isOn = activeSection === s.id;
+          return (
+            <button
+              key={s.id}
+              ref={(el) => {
+                tabRefs.current[s.id] = el;
+              }}
+              type="button"
+              onClick={() => scrollToSection(s.id)}
+              className={`cursor-pointer whitespace-nowrap rounded-xl px-3.5 py-1.5 text-xs sm:text-sm font-semibold transition-all ${
+                isOn
+                  ? "bg-gradient-to-r from-[#2DE2C9] via-[#F5B83D] to-[#FF4D8D] text-[#05061a] shadow-[0_0_20px_rgba(45,226,201,0.35)]"
+                  : "bg-transparent text-[#B4B1D6] hover:bg-white/6 hover:text-white"
+              }`}
+            >
+              {s.name}
+            </button>
+          );
+        })}
+      </nav>
 
-        {world === "books" && (
-          <BooksWorld
-            expression={activeExpression}
-            audioLevel={voice.audioLevel}
-            isSpeaking={voice.isSpeaking}
-            onNarrateScene={(text) => {
-              setExpression("storytelling");
-              voice.speak(text, {
-                rate: 0.96,
-                pitch: 1.02,
-                onEnd: () => setExpression("idle"),
-              });
+      {/* Scroll-Snap 7-Section Experience */}
+      <main ref={snapRef} className="nexa-snap">
+        {/* 1. HOME */}
+        <section
+          id="home"
+          ref={(el) => {
+            sectionRefs.current.home = el;
+          }}
+          className={`nexa-section !gap-5 ${activeSection === "home" ? "on" : ""}`}
+        >
+          <div className="rv">
+            <NexaRobot
+              expression={activeExpression}
+              audioLevel={voice.audioLevel}
+              size="hero"
+              onTap={() => scrollToSection("talk")}
+            />
+          </div>
+          <h1 className="nexa-h1 rv">NEXA</h1>
+          <p className="nexa-lead nexa-home-lead rv">
+            Your intelligent creative companion. Talk to me, hear a story, or
+            turn your imagination into art.
+          </p>
+          <button
+            type="button"
+            onClick={() => scrollToSection("talk")}
+            className="nexa-btn nexa-btn-hero rv"
+          >
+            Say hello
+          </button>
+        </section>
+
+        {/* 2. TALK */}
+        <section
+          id="talk"
+          ref={(el) => {
+            sectionRefs.current.talk = el;
+          }}
+          className={`nexa-section ${activeSection === "talk" ? "on" : ""}`}
+        >
+          <div className="rv">
+            <NexaRobot
+              expression={activeExpression}
+              audioLevel={voice.audioLevel}
+              size="small"
+              onTap={() => voice.toggleListening()}
+            />
+          </div>
+          <h2 className="nexa-h2 rv">Talk to NEXA</h2>
+
+          <div
+            ref={chatScrollRef}
+            aria-live="polite"
+            className="nexa-glass nexa-scroll rv flex h-[min(32dvh,280px)] w-[min(94vw,640px)] flex-col gap-2.5 overflow-y-auto p-4 text-left"
+          >
+            {messages.map((msg) => (
+              <div
+                key={msg.id}
+                className={`nexa-msg-pop max-w-[85%] rounded-[18px] px-3.5 py-2.5 text-sm leading-relaxed ${
+                  msg.role === "user"
+                    ? "self-end bg-[#F5B83D]/25 text-[#F3F1FF]"
+                    : "self-start bg-gradient-to-br from-[#2DE2C9]/25 to-[#7B5CFF]/25 text-[#F3F1FF]"
+                }`}
+              >
+                {msg.text}
+              </div>
+            ))}
+            {isThinking && (
+              <div className="self-start rounded-[18px] bg-white/10 px-3.5 py-2 text-xs text-[#2DE2C9] inline-flex items-center gap-1.5">
+                <Sparkles className="h-3.5 w-3.5 animate-spin" />
+                NEXA is thinking...
+              </div>
+            )}
+          </div>
+
+          <form
+            onSubmit={(e) => {
+              e.preventDefault();
+              void handleSendMessage(chatInput);
             }}
-            onStopNarration={() => {
-              voice.stopSpeaking();
-              setExpression("idle");
+            className="rv flex w-[min(94vw,640px)] items-center gap-2"
+          >
+            <input
+              value={chatInput}
+              onChange={(e) => setChatInput(e.target.value)}
+              placeholder={
+                voice.interimTranscript
+                  ? `Listening: "${voice.interimTranscript}"`
+                  : "Type a message, or tap the microphone"
+              }
+              aria-label="Message NEXA"
+              className="min-w-0 flex-1 rounded-full border border-white/15 bg-white/7 px-4 py-3 text-sm text-[#F3F1FF] placeholder:text-[#B4B1D6]/75 backdrop-blur-md focus:border-[#2DE2C9] focus:outline-none"
+            />
+            <button
+              type="submit"
+              disabled={!chatInput.trim() || isThinking}
+              className="nexa-btn-ghost text-sm"
+            >
+              Send
+            </button>
+            <button
+              type="button"
+              onClick={voice.toggleListening}
+              aria-label={voice.isListening ? "Stop listening" : "Speak to NEXA"}
+              className={`nexa-mic ${voice.isListening ? "live" : ""}`}
+            >
+              {voice.isListening ? (
+                <MicOff className="h-7 w-7 text-white" />
+              ) : (
+                <Mic className="h-7 w-7 text-white" />
+              )}
+            </button>
+          </form>
+
+          {voice.voiceError ? (
+            <p className="text-xs text-[#FF4D8D]">{voice.voiceError}</p>
+          ) : (
+            <div
+              className={`nexa-wave rv ${
+                voice.isListening || voice.isSpeaking ? "live" : ""
+              }`}
+              aria-hidden="true"
+            >
+              <i />
+              <i />
+              <i />
+              <i />
+              <i />
+              <i />
+              <i />
+              <i />
+              <i />
+            </div>
+          )}
+        </section>
+
+        {/* 3. BOOKS — THE LIBRARY OF IMAGINATION */}
+        <section
+          id="books"
+          ref={(el) => {
+            sectionRefs.current.books = el;
+          }}
+          className={`nexa-section ${activeSection === "books" ? "on" : ""}`}
+        >
+          <h2 className="nexa-h2 rv">The Library of Imagination</h2>
+          <p className="nexa-lead rv">
+            Pick a shelf. NEXA reads the story aloud while the pictures come
+            alive.
+          </p>
+          <div className="rv flex w-[min(96vw,1000px)] flex-wrap justify-center gap-4">
+            {BOOK_SHELVES.map((shelf) => (
+              <button
+                key={shelf.title}
+                type="button"
+                onClick={() => {
+                  if (shelf.action === "story") {
+                    setStoryModal({ open: true, storyId: shelf.storyId });
+                  } else {
+                    scrollToSection("talk");
+                    setTimeout(() => void handleSendMessage(shelf.prompt), 650);
+                  }
+                }}
+                className="nexa-book-card nexa-glass"
+              >
+                <span className="nexa-ico" aria-hidden="true">
+                  {shelf.icon}
+                </span>
+                <b className="mt-2 mb-1 block font-display text-sm sm:text-base text-white">
+                  {shelf.title}
+                </b>
+                <span className="text-xs sm:text-sm leading-snug text-[#B4B1D6]">
+                  {shelf.desc}
+                </span>
+              </button>
+            ))}
+          </div>
+        </section>
+
+        {/* 4. ARTIMIND */}
+        <section
+          id="art"
+          ref={(el) => {
+            sectionRefs.current.art = el;
+          }}
+          className={`nexa-section ${activeSection === "art" ? "on" : ""}`}
+        >
+          <h2 className="nexa-h2 rv">ARTIMIND</h2>
+          <p className="nexa-lead rv">
+            Describe a world. Watch it turn into a picture.
+          </p>
+
+          <div className="rv relative w-[min(92vw,520px)] aspect-[3/2]">
+            <canvas
+              ref={artCanvasRef}
+              width={600}
+              height={400}
+              aria-label="Your artwork"
+              className="h-full w-full rounded-[22px] border border-white/16 bg-[#0d1030] shadow-2xl"
+            />
+            {isPainting && (
+              <div className="absolute inset-0 flex items-center justify-center rounded-[22px] bg-[#080A1F]/70 backdrop-blur-sm">
+                <span className="inline-flex items-center gap-2 font-display text-sm text-[#2DE2C9]">
+                  <Sparkles className="h-4 w-4 animate-spin" />
+                  Painting your imagination...
+                </span>
+              </div>
+            )}
+          </div>
+
+          <form
+            onSubmit={(e) => {
+              e.preventDefault();
+              void paintArtwork(artPrompt, true);
             }}
-            onAskAboutAuthor={handleAskFromWorld}
-          />
-        )}
+            className="rv flex w-[min(94vw,640px)] flex-wrap sm:flex-nowrap items-center justify-center gap-2"
+          >
+            <input
+              value={artPrompt}
+              onChange={(e) => setArtPrompt(e.target.value)}
+              placeholder="A city in 2100 where buildings float…"
+              aria-label="Describe your picture"
+              className="min-w-0 flex-1 rounded-full border border-white/15 bg-white/7 px-4 py-3 text-sm text-[#F3F1FF] placeholder:text-[#B4B1D6]/75 backdrop-blur-md focus:border-[#2DE2C9] focus:outline-none"
+            />
+            <button
+              type="submit"
+              disabled={isPainting}
+              className="nexa-btn text-sm whitespace-nowrap"
+            >
+              {isPainting ? "Creating..." : "Create art"}
+            </button>
+          </form>
 
-        {world === "knowledge" && (
-          <KnowledgeWorld
-            expression={activeExpression}
-            audioLevel={voice.audioLevel}
-            onExploreTopic={handleAskFromWorld}
-          />
-        )}
+          <div className="rv flex max-w-[640px] flex-wrap justify-center gap-2">
+            {ART_CHIPS.map((chip) => (
+              <button
+                key={chip}
+                type="button"
+                onClick={() => {
+                  setArtPrompt(chip);
+                  void paintArtwork(chip, true);
+                }}
+                className="cursor-pointer rounded-full border border-white/16 bg-white/7 px-3.5 py-1.5 text-xs sm:text-sm text-[#F3F1FF] transition-colors hover:border-[#2DE2C9]"
+              >
+                {chip}
+              </button>
+            ))}
+          </div>
+        </section>
 
-        {world === "gallery" && (
-          <GalleryView
-            artworks={gallery}
-            onCreateNew={() => switchWorld("artimind")}
-          />
-        )}
+        {/* 5. KNOWLEDGE EXPLORER */}
+        <section
+          id="know"
+          ref={(el) => {
+            sectionRefs.current.know = el;
+          }}
+          className={`nexa-section ${activeSection === "know" ? "on" : ""}`}
+        >
+          <h2 className="nexa-h2 rv">Knowledge Explorer</h2>
+          <p className="nexa-lead rv">
+            Tap a planet and ask NEXA anything about it.
+          </p>
+
+          <div className="nexa-orbit rv">
+            <div className="nexa-orbit-core">Ask me</div>
+            {ORBIT_PLANETS.map((topic, idx) => (
+              <button
+                key={topic}
+                type="button"
+                style={
+                  {
+                    "--a": `${(idx * 360) / ORBIT_PLANETS.length}deg`,
+                  } as React.CSSProperties
+                }
+                onClick={() => {
+                  scrollToSection("talk");
+                  setTimeout(
+                    () => void handleSendMessage(`Teach me about ${topic}`),
+                    700
+                  );
+                }}
+                className="nexa-planet"
+              >
+                {topic}
+              </button>
+            ))}
+          </div>
+        </section>
+
+        {/* 6. CREATIVITY SPARK */}
+        <section
+          id="create"
+          ref={(el) => {
+            sectionRefs.current.create = el;
+          }}
+          className={`nexa-section ${activeSection === "create" ? "on" : ""}`}
+        >
+          <h2 className="nexa-h2 rv">Creativity Spark</h2>
+          <div className="nexa-glass rv grid min-h-[5.5em] max-w-[22ch] place-items-center px-6 py-5 font-display text-[clamp(1.05rem,3.4vw,1.75rem)] leading-snug text-white">
+            {sparkText}
+          </div>
+          <div className="rv flex flex-wrap items-center justify-center gap-3">
+            <button
+              type="button"
+              onClick={() => setSparkIndex((prev) => prev + 1)}
+              className="nexa-btn"
+            >
+              Spark an idea
+            </button>
+            <button
+              type="button"
+              onClick={handleSparkToArt}
+              disabled={sparkIndex < 0}
+              className="nexa-btn-ghost disabled:opacity-40 disabled:cursor-not-allowed"
+            >
+              Turn it into art
+            </button>
+          </div>
+        </section>
+
+        {/* 7. GALLERY OF IMAGINATION */}
+        <section
+          id="gallery"
+          ref={(el) => {
+            sectionRefs.current.gallery = el;
+          }}
+          className={`nexa-section ${activeSection === "gallery" ? "on" : ""}`}
+        >
+          <h2 className="nexa-h2 rv">Gallery of Imagination</h2>
+          <p className="nexa-lead rv">
+            Everything visitors create today appears here.
+          </p>
+
+          <div className="nexa-scroll rv grid max-h-[48dvh] w-[min(94vw,840px)] grid-cols-[repeat(auto-fill,minmax(160px,1fr))] gap-3 overflow-y-auto p-1">
+            {gallery.length === 0 ? (
+              <div className="col-span-full py-8 text-sm text-[#B4B1D6]">
+                No artwork yet. Create one in ARTIMIND.
+              </div>
+            ) : (
+              gallery.map((art) => (
+                <button
+                  key={art.id}
+                  type="button"
+                  onClick={() => setSelectedArtwork(art)}
+                  className="cursor-pointer group overflow-hidden rounded-2xl border border-white/16 bg-white/5 text-left transition-transform hover:-translate-y-1 hover:border-[#F5B83D]"
+                >
+                  <div className="relative aspect-[3/2] w-full">
+                    <Image
+                      src={art.imageUrl}
+                      alt={art.title}
+                      fill
+                      unoptimized
+                      className="object-cover"
+                    />
+                  </div>
+                  <p className="truncate px-2.5 py-1.5 text-xs font-medium text-[#F3F1FF]">
+                    {art.title}
+                  </p>
+                </button>
+              ))
+            )}
+          </div>
+        </section>
       </main>
 
-      <ControlDock
-        world={world}
-        onSelectWorld={switchWorld}
-        isListening={voice.isListening}
-        isThinking={isThinking}
-        interimTranscript={voice.interimTranscript}
-        voiceError={voice.voiceError}
-        recognitionSupported={voice.recognitionSupported}
-        onToggleListening={voice.toggleListening}
-        onSendMessage={(text) => {
-          if (world !== "hub") switchWorld("hub");
-          handleSendMessage(text);
+      {/* Story Comes Alive Modal */}
+      <StoryDialog
+        key={`${storyModal.storyId}-${storyModal.open}`}
+        open={storyModal.open}
+        initialStoryId={storyModal.storyId}
+        isSpeaking={voice.isSpeaking}
+        onNarrate={(text) => {
+          setExpression("storytelling");
+          voice.speak(text, {
+            rate: 0.96,
+            pitch: 1.03,
+            onEnd: () => setExpression("idle"),
+          });
         }}
+        onStopNarration={() => {
+          voice.stopSpeaking();
+          setExpression("idle");
+        }}
+        onClose={() => setStoryModal((prev) => ({ ...prev, open: false }))}
       />
+
+      {/* Gallery Lightbox Modal */}
+      <dialog
+        ref={galleryDialogRef}
+        onClose={() => setSelectedArtwork(null)}
+        aria-labelledby="lightbox-title"
+        className="m-auto w-[min(92vw,720px)] rounded-[26px] border border-white/15 bg-[#0b0e28] p-4 sm:p-6 text-[#F3F1FF] shadow-2xl"
+      >
+        {selectedArtwork && (
+          <div className="space-y-4 text-left">
+            <div className="flex items-start justify-between gap-3">
+              <div>
+                <span className="font-mono text-[11px] uppercase tracking-wider text-[#2DE2C9]">
+                  {selectedArtwork.style} • {selectedArtwork.creatorName}
+                </span>
+                <h2
+                  id="lightbox-title"
+                  className="font-display text-lg font-bold text-white"
+                >
+                  {selectedArtwork.title}
+                </h2>
+              </div>
+              <button
+                type="button"
+                onClick={() => setSelectedArtwork(null)}
+                aria-label="Close preview"
+                className="cursor-pointer rounded-full border border-white/15 bg-white/5 p-2 text-[#B4B1D6] hover:text-white"
+              >
+                <X className="h-4 w-4" />
+              </button>
+            </div>
+
+            <div className="relative aspect-[3/2] w-full overflow-hidden rounded-2xl border border-white/15">
+              <Image
+                src={selectedArtwork.imageUrl}
+                alt={selectedArtwork.title}
+                fill
+                unoptimized
+                className="object-cover"
+              />
+            </div>
+
+            <p className="text-xs sm:text-sm text-[#B4B1D6]">
+              <strong className="text-white">Prompt:</strong>{" "}
+              {selectedArtwork.prompt}
+            </p>
+
+            <div className="flex justify-end">
+              <button
+                type="button"
+                onClick={() => {
+                  const link = document.createElement("a");
+                  link.href = selectedArtwork.imageUrl;
+                  link.download = `nexa-${selectedArtwork.id}.png`;
+                  link.click();
+                }}
+                className="nexa-btn inline-flex items-center gap-2 !py-2 !px-4 text-xs sm:text-sm"
+              >
+                <Download className="h-4 w-4" />
+                Download Artwork
+              </button>
+            </div>
+          </div>
+        )}
+      </dialog>
 
       <GuideDialog
         open={guideOpen}
         liveAvailable={liveAvailable}
         onClose={() => setGuideOpen(false)}
       />
-    </div>
+    </>
   );
 }

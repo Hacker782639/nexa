@@ -1,17 +1,17 @@
 import type { Metadata, Viewport } from "next";
-import { Space_Grotesk, Plus_Jakarta_Sans, JetBrains_Mono } from "next/font/google";
+import { Figtree, JetBrains_Mono, Unbounded } from "next/font/google";
 import "./globals.css";
 
-const spaceGrotesk = Space_Grotesk({
+const unbounded = Unbounded({
   variable: "--font-display",
   subsets: ["latin"],
-  weight: ["500", "600", "700"],
+  weight: ["500", "700"],
 });
 
-const plusJakarta = Plus_Jakarta_Sans({
+const figtree = Figtree({
   variable: "--font-sans",
   subsets: ["latin"],
-  weight: ["400", "500", "600", "700"],
+  weight: ["400", "600"],
 });
 
 const jetbrainsMono = JetBrains_Mono({
@@ -21,24 +21,25 @@ const jetbrainsMono = JetBrains_Mono({
 });
 
 export const metadata: Metadata = {
-  title: "NEXA — Your Intelligent Creative Companion | Kwabafest",
+  title: "NEXA – Your Intelligent Creative Companion | Kwabafest",
   description:
-    "Interactive AI companion, ARTIMIND visual imagination studio, and Library of Imagination built for Kwabafest.",
+    "Interactive AI companion, ARTIMIND visual imagination studio, Knowledge Explorer, and Library of Imagination for Kwabafest.",
 };
 
 export const viewport: Viewport = {
   width: "device-width",
   initialScale: 1,
-  themeColor: "#070913",
+  viewportFit: "cover",
+  themeColor: "#080A1F",
 };
 
 export default function RootLayout({ children }: LayoutProps<"/">) {
   return (
     <html
       lang="en"
-      className={`${spaceGrotesk.variable} ${plusJakarta.variable} ${jetbrainsMono.variable} h-full antialiased dark`}
+      className={`${unbounded.variable} ${figtree.variable} ${jetbrainsMono.variable} h-full antialiased dark`}
     >
-      <body className="min-h-dvh bg-[#070913] text-slate-100 font-sans selection:bg-cyan-400/30 selection:text-cyan-100 overflow-x-hidden">
+      <body className="h-full overflow-hidden bg-[#080A1F] text-[#F3F1FF] font-sans selection:bg-[#2DE2C9]/30 selection:text-white">
         {children}
       </body>
     </html>
