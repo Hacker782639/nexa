@@ -85,27 +85,31 @@ body {
   }
 }
 
-/* Full-screen vertical scroll-snap container */
+/* Full-screen controlled page deck (no scrollbar, tactile resistance) */
 .nexa-snap {
   position: relative;
   z-index: 1;
   height: 100dvh;
-  overflow-y: auto;
-  scroll-snap-type: y mandatory;
-  scroll-behavior: smooth;
+  overflow: hidden;
+  touch-action: pan-x;
+}
+
+.nexa-track {
+  height: 100%;
+  width: 100%;
+  transition: transform 0.72s cubic-bezier(0.22, 1, 0.36, 1);
+  will-change: transform;
 }
 
 .nexa-section {
   height: 100dvh;
   min-height: 100dvh;
-  scroll-snap-align: start;
-  scroll-snap-stop: always;
   display: flex;
   flex-direction: column;
   align-items: center;
   justify-content: center;
-  gap: 1rem;
-  padding: 4.5rem 1.2rem 5.6rem;
+  gap: 1.15rem;
+  padding: 4.5rem 2.6rem 2.5rem;
   text-align: center;
   position: relative;
 }
@@ -126,17 +130,17 @@ body {
 .nexa-h2 {
   font-family: var(--font-display);
   margin: 0;
-  line-height: 1.15;
-  font-size: clamp(1.5rem, 4.2vw, 2.55rem);
+  line-height: 1.12;
+  font-size: clamp(1.8rem, 4.6vw, 3.1rem);
   color: var(--text);
 }
 
 .nexa-lead {
   margin: 0;
   color: var(--dim);
-  max-width: 48ch;
+  max-width: 50ch;
   line-height: 1.55;
-  font-size: clamp(1rem, 2.3vw, 1.18rem);
+  font-size: clamp(1.04rem, 2.3vw, 1.26rem);
 }
 
 .nexa-home-lead {
@@ -267,7 +271,7 @@ body {
 }
 
 .nexa-face.small {
-  width: min(32vw, 145px, 19dvh);
+  width: min(36vw, 172px, 22dvh);
 }
 
 .nexa-face:hover {
@@ -450,9 +454,9 @@ body {
 
 /* Books floating shelf cards */
 .nexa-book-card {
-  flex: 1 1 200px;
-  max-width: 240px;
-  padding: 1.2rem;
+  flex: 1 1 220px;
+  max-width: 265px;
+  padding: 1.45rem;
   cursor: pointer;
   text-align: left;
   transition: transform 0.3s, border-color 0.3s;
@@ -465,7 +469,7 @@ body {
 }
 
 .nexa-ico {
-  font-size: 2rem;
+  font-size: 2.35rem;
   display: inline-block;
   animation: nexa-float 5s ease-in-out infinite;
 }
@@ -477,9 +481,9 @@ body {
 /* Knowledge Explorer Orbiting Planets */
 .nexa-orbit {
   position: relative;
-  width: min(80vw, 340px);
+  width: min(84vw, 410px);
   aspect-ratio: 1;
-  margin: 0.5rem 0;
+  margin: 0.6rem 0;
 }
 
 .nexa-orbit-core {
@@ -489,7 +493,7 @@ body {
   display: grid;
   place-items: center;
   font-family: var(--font-display);
-  font-size: 0.88rem;
+  font-size: 1rem;
   font-weight: 700;
   background: radial-gradient(circle, var(--violet), transparent 72%);
   border: 1px solid rgba(123, 92, 255, 0.45);
@@ -506,20 +510,20 @@ body {
   position: absolute;
   left: 50%;
   top: 50%;
-  margin: -36px 0 0 -36px;
-  width: 72px;
-  height: 72px;
+  margin: -42px 0 0 -42px;
+  width: 84px;
+  height: 84px;
   border-radius: 50%;
   display: grid;
   place-items: center;
-  font-size: 0.72rem;
+  font-size: 0.8rem;
   font-weight: 600;
   border: 1px solid var(--line);
   background: rgba(8, 10, 31, 0.82);
   color: var(--text);
   cursor: pointer;
   animation: nexa-orb 36s linear infinite;
-  --r: min(34vw, 145px);
+  --r: min(35vw, 174px);
   transition: border-color 0.25s, background-color 0.25s;
 }
 
@@ -539,21 +543,24 @@ body {
   }
 }
 
-/* Progress dots */
+/* Progress dots — sole page navigator, visible on mobile & desktop */
 .nexa-dots {
   position: fixed;
-  z-index: 20;
+  z-index: 25;
   right: 16px;
   top: 50%;
   transform: translateY(-50%);
   display: flex;
   flex-direction: column;
-  gap: 12px;
+  gap: 14px;
+  padding: 10px 6px;
+  border-radius: 999px;
 }
 
 .nexa-dots button {
-  width: 12px;
-  height: 12px;
+  position: relative;
+  width: 13px;
+  height: 13px;
   border-radius: 50%;
   border: 1.5px solid var(--dim);
   background: transparent;
@@ -563,10 +570,16 @@ body {
     box-shadow 0.3s;
 }
 
+.nexa-dots button::after {
+  content: "";
+  position: absolute;
+  inset: -8px;
+}
+
 .nexa-dots button.on {
   background: var(--gold);
   border-color: var(--gold);
-  transform: scale(1.45);
+  transform: scale(1.5);
   box-shadow: 0 0 14px var(--gold);
 }
 
@@ -611,7 +624,15 @@ dialog::backdrop {
 
 @media (max-width: 700px) {
   .nexa-dots {
-    display: none;
+    right: 8px;
+    gap: 12px;
+  }
+  .nexa-dots button {
+    width: 11px;
+    height: 11px;
+  }
+  .nexa-section {
+    padding: 4.2rem 2.1rem 1.8rem 1.1rem;
   }
   .nexa-mic {
     width: 58px;

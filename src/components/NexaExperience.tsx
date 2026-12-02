@@ -135,26 +135,7 @@ export function NexaExperience() {
     storyId: string;
   }>({ open: false, storyId: "tortoise-magic-drum" });
 
-  // DOM Refs
-  const snapRef = useRef<HTMLElement | null>(null);
-  const sectionRefs = useRef<Record<SectionId, HTMLElement | null>>({
-    home: null,
-    talk: null,
-    books: null,
-    art: null,
-    know: null,
-    create: null,
-    gallery: null,
-  });
-  const tabRefs = useRef<Record<SectionId, HTMLButtonElement | null>>({
-    home: null,
-    talk: null,
-    books: null,
-    art: null,
-    know: null,
-    create: null,
-    gallery: null,
-  });
+  // Refs
   const chatScrollRef = useRef<HTMLDivElement | null>(null);
   const artCanvasRef = useRef<HTMLCanvasElement | null>(null);
   const galleryDialogRef = useRef<HTMLDialogElement | null>(null);
@@ -162,6 +143,9 @@ export function NexaExperience() {
   const greetedRef = useRef(false);
   const lastActivityRef = useRef(0);
   const handleSendRef = useRef<(text: string) => void>(() => {});
+  const wheelAccumRef = useRef(0);
+  const navLockUntilRef = useRef(0);
+  const touchStartYRef = useRef<number | null>(null);
 
   useEffect(() => {
     lastActivityRef.current = Date.now();
@@ -199,10 +183,36 @@ export function NexaExperience() {
           : "speaking"
         : expression;
 
-  const scrollToSection = useCallback((id: SectionId) => {
-    lastActivityRef.current = Date.now();
-    sectionRefs.current[id]?.scrollIntoView({ behavior: "smooth" });
-  }, []);
+  const goToSection = useCallback(
+    (id: SectionId) => {
+      lastActivityRef.current = Date.now();
+      navLockUntilRef.current = Date.now() + 720;
+      wheelAccumRef.current = 0;
+      setActiveSection(id);
+
+      if (id === "talk" && !greetedRef.current) {
+        greetedRef.current = true;
+        setTimeout(() => {
+          setMessages((prev) => {
+            if (prev.length > 0) return prev;
+            return [
+              {
+                id: `greet-${Date.now()}`,
+                role: "nexa",
+                text: TALK_GREETING,
+                timestamp: Date.now(),
+                expression: "welcoming",
+              },
+            ];
+          });
+          voice.speak(TALK_GREETING, {
+            onEnd: () => setExpression("idle"),
+          });
+        }, 550);
+      }
+    },
+    [voice]
+  );
 
   // Scroll chat to bottom whenever messages update
   useEffect(() => {
@@ -223,10 +233,11 @@ export function NexaExperience() {
     }
   }, [selectedArtwork]);
 
-  // Procedural Canvas Artimind painter (also supports Live Gemini Image drawing)
+  // Procedural Canvas Artimind painter (supports Live Gemini Image drawing)
   const paintArtwork = useCallback(
     async (customPrompt?: string, addToGallery = true) => {
-      const promptText = (customPrompt ?? artPrompt).trim() || "a world of imagination";
+      const promptText =
+        (customPrompt ?? artPrompt).trim() || "a world of imagination";
       const canvas = artCanvasRef.current;
       if (!canvas) return;
       const ctx = canvas.getContext("2d");
@@ -238,7 +249,6 @@ export function NexaExperience() {
 
       let finalImageUrl = "";
 
-      // Try Live Gemini Image API first if configured
       if (liveAvailable) {
         try {
           const res = await fetch("/api/artimind", {
@@ -264,12 +274,11 @@ export function NexaExperience() {
             });
           }
         } catch {
-          // Fallback cleanly to procedural canvas art below
+          // Fallback to procedural canvas below
         }
       }
 
       if (!finalImageUrl) {
-        // Procedural generative cosmic canvas matching the HTML design
         const r = rngHash(promptText);
         const w = canvas.width;
         const h = canvas.height;
@@ -334,7 +343,6 @@ export function NexaExperience() {
     [artPrompt, liveAvailable, visitorName]
   );
 
-  // Paint initial showcase canvas once on mount without cluttering empty gallery
   useEffect(() => {
     void paintArtwork(ART_CHIPS[0], false);
     // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -442,56 +450,6 @@ export function NexaExperience() {
     handleSendRef.current = handleSendMessage;
   }, [handleSendMessage]);
 
-  // IntersectionObserver for scroll-snap sections, active pill/dot sync, hue shift, and Talk auto-greet
-  useEffect(() => {
-    const root = snapRef.current;
-    if (!root) return;
-
-    const observer = new IntersectionObserver(
-      (entries) => {
-        for (const entry of entries) {
-          if (entry.isIntersecting) {
-            const id = entry.target.id as SectionId;
-            setActiveSection(id);
-            tabRefs.current[id]?.scrollIntoView({
-              inline: "center",
-              block: "nearest",
-            });
-
-            if (id === "talk" && !greetedRef.current) {
-              greetedRef.current = true;
-              setTimeout(() => {
-                setMessages((prev) => {
-                  if (prev.length > 0) return prev;
-                  return [
-                    {
-                      id: `greet-${Date.now()}`,
-                      role: "nexa",
-                      text: TALK_GREETING,
-                      timestamp: Date.now(),
-                      expression: "welcoming",
-                    },
-                  ];
-                });
-                voice.speak(TALK_GREETING, {
-                  onEnd: () => setExpression("idle"),
-                });
-              }, 550);
-            }
-          }
-        }
-      },
-      { root, threshold: 0.6 }
-    );
-
-    for (const sec of SECTIONS) {
-      const el = sectionRefs.current[sec.id];
-      if (el) observer.observe(el);
-    }
-
-    return () => observer.disconnect();
-  }, [voice]);
-
   const handleNewVisitor = useCallback(() => {
     voice.stopSpeaking();
     voice.stopListening();
@@ -501,8 +459,8 @@ export function NexaExperience() {
     greetedRef.current = false;
     setExpression("welcoming");
     lastActivityRef.current = Date.now();
-    scrollToSection("home");
-  }, [scrollToSection, voice]);
+    goToSection("home");
+  }, [goToSection, voice]);
 
   // Auto-reset kiosk session after 120s of inactivity
   useEffect(() => {
@@ -517,23 +475,96 @@ export function NexaExperience() {
     return () => clearInterval(timer);
   }, [handleNewVisitor, messages.length, visitorName]);
 
-  // Spacebar Push-to-Talk shortcut on Talk section (when not typing)
+  // Tactile wheel & touch resistance (no scrollbar, deliberate step threshold)
+  const stepSection = useCallback(
+    (direction: 1 | -1) => {
+      const idx = SECTIONS.findIndex((s) => s.id === activeSection);
+      const nextIdx = Math.max(
+        0,
+        Math.min(SECTIONS.length - 1, idx + direction)
+      );
+      if (nextIdx !== idx) {
+        goToSection(SECTIONS[nextIdx].id);
+      }
+    },
+    [activeSection, goToSection]
+  );
+
+  const handleWheel = (e: React.WheelEvent<HTMLElement>) => {
+    if (guideOpen || storyModal.open || selectedArtwork) return;
+
+    // Allow inner scrollable areas (chat / gallery) to scroll naturally first
+    const scrollable = (e.target as HTMLElement | null)?.closest(
+      ".nexa-scroll"
+    ) as HTMLElement | null;
+    if (scrollable && scrollable.scrollHeight > scrollable.clientHeight) {
+      const atTop = scrollable.scrollTop <= 1;
+      const atBottom =
+        scrollable.scrollTop + scrollable.clientHeight >=
+        scrollable.scrollHeight - 1;
+      if ((e.deltaY < 0 && !atTop) || (e.deltaY > 0 && !atBottom)) {
+        wheelAccumRef.current = 0;
+        return;
+      }
+    }
+
+    const now = Date.now();
+    if (now < navLockUntilRef.current) {
+      wheelAccumRef.current = 0;
+      return;
+    }
+
+    // Resistance threshold: ignore light accidental ticks; require ~160px cumulative push
+    wheelAccumRef.current += e.deltaY;
+    if (Math.abs(wheelAccumRef.current) >= 160) {
+      const dir: 1 | -1 = wheelAccumRef.current > 0 ? 1 : -1;
+      wheelAccumRef.current = 0;
+      stepSection(dir);
+    }
+  };
+
+  const handleTouchStart = (e: React.TouchEvent<HTMLElement>) => {
+    touchStartYRef.current = e.touches[0]?.clientY ?? null;
+  };
+
+  const handleTouchEnd = (e: React.TouchEvent<HTMLElement>) => {
+    if (touchStartYRef.current === null) return;
+    if (guideOpen || storyModal.open || selectedArtwork) return;
+    if (Date.now() < navLockUntilRef.current) return;
+
+    const endY = e.changedTouches[0]?.clientY ?? touchStartYRef.current;
+    const diff = touchStartYRef.current - endY;
+    touchStartYRef.current = null;
+
+    // Require deliberate 85px vertical swipe (resistance against accidental taps)
+    if (Math.abs(diff) >= 85) {
+      stepSection(diff > 0 ? 1 : -1);
+    }
+  };
+
+  // Keyboard shortcuts (Spacebar Push-to-Talk in Talk, ArrowUp/ArrowDown for page dots)
   useEffect(() => {
     const onKeyDown = (e: KeyboardEvent) => {
-      if (e.code !== "Space" || e.repeat) return;
       const tag = (e.target as HTMLElement | null)?.tagName;
-      if (tag === "INPUT" || tag === "TEXTAREA" || tag === "BUTTON") return;
-      if (activeSection === "talk") {
+      if (tag === "INPUT" || tag === "TEXTAREA") return;
+
+      if (e.code === "Space" && !e.repeat && tag !== "BUTTON" && activeSection === "talk") {
         e.preventDefault();
         voice.toggleListening();
+      } else if (e.key === "ArrowDown" || e.key === "PageDown") {
+        e.preventDefault();
+        stepSection(1);
+      } else if (e.key === "ArrowUp" || e.key === "PageUp") {
+        e.preventDefault();
+        stepSection(-1);
       }
     };
     window.addEventListener("keydown", onKeyDown);
     return () => window.removeEventListener("keydown", onKeyDown);
-  }, [activeSection, voice]);
+  }, [activeSection, stepSection, voice]);
 
-  const activeHue =
-    SECTIONS.find((s) => s.id === activeSection)?.hue ?? 0;
+  const activeIdx = SECTIONS.findIndex((s) => s.id === activeSection);
+  const activeHue = SECTIONS[activeIdx]?.hue ?? 0;
 
   const sparkText =
     sparkIndex < 0
@@ -543,10 +574,10 @@ export function NexaExperience() {
   const handleSparkToArt = () => {
     if (sparkIndex < 0) return;
     setArtPrompt(sparkText);
-    scrollToSection("art");
+    goToSection("art");
     setTimeout(() => {
       void paintArtwork(sparkText, true);
-    }, 450);
+    }, 500);
   };
 
   return (
@@ -563,411 +594,385 @@ export function NexaExperience() {
         }}
         onNewVisitor={handleNewVisitor}
         onOpenGuide={() => setGuideOpen(true)}
-        onGoHome={() => scrollToSection("home")}
+        onGoHome={() => goToSection("home")}
       />
 
-      {/* Right Side Vertical Dots (#dots) */}
-      <nav className="nexa-dots" aria-label="Pages">
-        {SECTIONS.map((s) => (
-          <button
-            key={s.id}
-            type="button"
-            aria-label={s.name}
-            onClick={() => scrollToSection(s.id)}
-            className={activeSection === s.id ? "on" : ""}
-          />
-        ))}
-      </nav>
-
-      {/* Bottom Floating Transparent Nav Bar (#tabs) */}
-      <nav
-        aria-label="Sections"
-        className="fixed bottom-[calc(14px+env(safe-area-inset-bottom,0px))] left-1/2 z-20 flex max-w-[96vw] -translate-x-1/2 gap-1 overflow-x-auto rounded-2xl border border-white/16 bg-white/5 p-1.5 backdrop-blur-md"
-      >
+      {/* Right Side Vertical Dots — Sole Page Navigator */}
+      <nav className="nexa-dots" aria-label="Page navigation">
         {SECTIONS.map((s) => {
           const isOn = activeSection === s.id;
           return (
             <button
               key={s.id}
-              ref={(el) => {
-                tabRefs.current[s.id] = el;
-              }}
               type="button"
-              onClick={() => scrollToSection(s.id)}
-              className={`cursor-pointer whitespace-nowrap rounded-xl px-3.5 py-1.5 text-xs sm:text-sm font-semibold transition-all ${
-                isOn
-                  ? "border border-white/25 bg-gradient-to-r from-[#2DE2C9]/30 via-[#F5B83D]/25 to-[#FF4D8D]/30 text-[#F3F1FF] shadow-[0_0_18px_rgba(45,226,201,0.22)]"
-                  : "border border-transparent bg-transparent text-[#B4B1D6] hover:bg-white/8 hover:text-white"
-              }`}
-            >
-              {s.name}
-            </button>
+              title={s.name}
+              aria-label={`Go to ${s.name}`}
+              aria-current={isOn ? "page" : undefined}
+              onClick={() => goToSection(s.id)}
+              className={isOn ? "on" : ""}
+            />
           );
         })}
       </nav>
 
-      {/* Scroll-Snap 7-Section Experience */}
-      <main ref={snapRef} className="nexa-snap">
-        {/* 1. HOME */}
-        <section
-          id="home"
-          ref={(el) => {
-            sectionRefs.current.home = el;
+      {/* Controlled 7-Page Deck (zero scrollbar, smooth damped transitions) */}
+      <main
+        className="nexa-snap"
+        onWheel={handleWheel}
+        onTouchStart={handleTouchStart}
+        onTouchEnd={handleTouchEnd}
+      >
+        <div
+          className="nexa-track"
+          style={{
+            transform: `translate3d(0, -${activeIdx * 100}dvh, 0)`,
           }}
-          className={`nexa-section !gap-5 ${activeSection === "home" ? "on" : ""}`}
         >
-          <div className="rv">
-            <NexaRobot
-              expression={activeExpression}
-              audioLevel={voice.audioLevel}
-              size="hero"
-              onTap={() => scrollToSection("talk")}
-            />
-          </div>
-          <h1 className="nexa-h1 rv">NEXA</h1>
-          <p className="nexa-lead nexa-home-lead rv">
-            Your intelligent creative companion. Talk to me, hear a story, or
-            turn your imagination into art.
-          </p>
-          <button
-            type="button"
-            onClick={() => scrollToSection("talk")}
-            className="nexa-btn nexa-btn-hero rv"
+          {/* 1. HOME */}
+          <section
+            id="home"
+            className={`nexa-section !gap-5 ${activeSection === "home" ? "on" : ""}`}
           >
-            Say hello
-          </button>
-        </section>
-
-        {/* 2. TALK */}
-        <section
-          id="talk"
-          ref={(el) => {
-            sectionRefs.current.talk = el;
-          }}
-          className={`nexa-section ${activeSection === "talk" ? "on" : ""}`}
-        >
-          <div className="rv">
-            <NexaRobot
-              expression={activeExpression}
-              audioLevel={voice.audioLevel}
-              size="small"
-              onTap={() => voice.toggleListening()}
-            />
-          </div>
-          <h2 className="nexa-h2 rv">Talk to NEXA</h2>
-
-          <div
-            ref={chatScrollRef}
-            aria-live="polite"
-            className="nexa-glass nexa-scroll rv flex h-[min(32dvh,280px)] w-[min(94vw,640px)] flex-col gap-2.5 overflow-y-auto p-4 text-left"
-          >
-            {messages.map((msg) => (
-              <div
-                key={msg.id}
-                className={`nexa-msg-pop max-w-[85%] rounded-[18px] px-3.5 py-2.5 text-sm leading-relaxed ${
-                  msg.role === "user"
-                    ? "self-end bg-[#F5B83D]/25 text-[#F3F1FF]"
-                    : "self-start bg-gradient-to-br from-[#2DE2C9]/25 to-[#7B5CFF]/25 text-[#F3F1FF]"
-                }`}
-              >
-                {msg.text}
-              </div>
-            ))}
-            {isThinking && (
-              <div className="self-start rounded-[18px] bg-white/10 px-3.5 py-2 text-xs text-[#2DE2C9] inline-flex items-center gap-1.5">
-                <Sparkles className="h-3.5 w-3.5 animate-spin" />
-                NEXA is thinking...
-              </div>
-            )}
-          </div>
-
-          <form
-            onSubmit={(e) => {
-              e.preventDefault();
-              void handleSendMessage(chatInput);
-            }}
-            className="rv flex w-[min(94vw,640px)] items-center gap-2"
-          >
-            <input
-              value={chatInput}
-              onChange={(e) => setChatInput(e.target.value)}
-              placeholder={
-                voice.interimTranscript
-                  ? `Listening: "${voice.interimTranscript}"`
-                  : "Type a message, or tap the microphone"
-              }
-              aria-label="Message NEXA"
-              className="min-w-0 flex-1 rounded-full border border-white/15 bg-white/7 px-4 py-3 text-sm text-[#F3F1FF] placeholder:text-[#B4B1D6]/75 backdrop-blur-md focus:border-[#2DE2C9] focus:outline-none"
-            />
-            <button
-              type="submit"
-              disabled={!chatInput.trim() || isThinking}
-              className="nexa-btn-ghost text-sm"
-            >
-              Send
-            </button>
-            <button
-              type="button"
-              onClick={voice.toggleListening}
-              aria-label={voice.isListening ? "Stop listening" : "Speak to NEXA"}
-              className={`nexa-mic ${voice.isListening ? "live" : ""}`}
-            >
-              {voice.isListening ? (
-                <MicOff className="h-7 w-7 text-white" />
-              ) : (
-                <Mic className="h-7 w-7 text-white" />
-              )}
-            </button>
-          </form>
-
-          {voice.voiceError ? (
-            <p className="text-xs text-[#FF4D8D]">{voice.voiceError}</p>
-          ) : (
-            <div
-              className={`nexa-wave rv ${
-                voice.isListening || voice.isSpeaking ? "live" : ""
-              }`}
-              aria-hidden="true"
-            >
-              <i />
-              <i />
-              <i />
-              <i />
-              <i />
-              <i />
-              <i />
-              <i />
-              <i />
+            <div className="rv">
+              <NexaRobot
+                expression={activeExpression}
+                audioLevel={voice.audioLevel}
+                size="hero"
+                onTap={() => goToSection("talk")}
+              />
             </div>
-          )}
-        </section>
+            <h1 className="nexa-h1 rv">NEXA</h1>
+            <p className="nexa-lead nexa-home-lead rv">
+              Your intelligent creative companion. Talk to me, hear a story, or
+              turn your imagination into art.
+            </p>
+            <button
+              type="button"
+              onClick={() => goToSection("talk")}
+              className="nexa-btn nexa-btn-hero rv"
+            >
+              Say hello
+            </button>
+          </section>
 
-        {/* 3. BOOKS — THE LIBRARY OF IMAGINATION */}
-        <section
-          id="books"
-          ref={(el) => {
-            sectionRefs.current.books = el;
-          }}
-          className={`nexa-section ${activeSection === "books" ? "on" : ""}`}
-        >
-          <h2 className="nexa-h2 rv">The Library of Imagination</h2>
-          <p className="nexa-lead rv">
-            Pick a shelf. NEXA reads the story aloud while the pictures come
-            alive.
-          </p>
-          <div className="rv flex w-[min(96vw,1000px)] flex-wrap justify-center gap-4">
-            {BOOK_SHELVES.map((shelf) => (
-              <button
-                key={shelf.title}
-                type="button"
-                onClick={() => {
-                  if (shelf.action === "story") {
-                    setStoryModal({ open: true, storyId: shelf.storyId });
-                  } else {
-                    scrollToSection("talk");
-                    setTimeout(() => void handleSendMessage(shelf.prompt), 650);
-                  }
-                }}
-                className="nexa-book-card nexa-glass"
-              >
-                <span className="nexa-ico" aria-hidden="true">
-                  {shelf.icon}
-                </span>
-                <b className="mt-2 mb-1 block font-display text-sm sm:text-base text-white">
-                  {shelf.title}
-                </b>
-                <span className="text-xs sm:text-sm leading-snug text-[#B4B1D6]">
-                  {shelf.desc}
-                </span>
-              </button>
-            ))}
-          </div>
-        </section>
-
-        {/* 4. ARTIMIND */}
-        <section
-          id="art"
-          ref={(el) => {
-            sectionRefs.current.art = el;
-          }}
-          className={`nexa-section ${activeSection === "art" ? "on" : ""}`}
-        >
-          <h2 className="nexa-h2 rv">ARTIMIND</h2>
-          <p className="nexa-lead rv">
-            Describe a world. Watch it turn into a picture.
-          </p>
-
-          <div className="rv relative w-[min(92vw,520px)] aspect-[3/2]">
-            <canvas
-              ref={artCanvasRef}
-              width={600}
-              height={400}
-              aria-label="Your artwork"
-              className="h-full w-full rounded-[22px] border border-white/16 bg-[#0d1030] shadow-2xl"
-            />
-            {isPainting && (
-              <div className="absolute inset-0 flex items-center justify-center rounded-[22px] bg-[#080A1F]/70 backdrop-blur-sm">
-                <span className="inline-flex items-center gap-2 font-display text-sm text-[#2DE2C9]">
-                  <Sparkles className="h-4 w-4 animate-spin" />
-                  Painting your imagination...
-                </span>
-              </div>
-            )}
-          </div>
-
-          <form
-            onSubmit={(e) => {
-              e.preventDefault();
-              void paintArtwork(artPrompt, true);
-            }}
-            className="rv flex w-[min(94vw,640px)] flex-wrap sm:flex-nowrap items-center justify-center gap-2"
+          {/* 2. TALK */}
+          <section
+            id="talk"
+            className={`nexa-section ${activeSection === "talk" ? "on" : ""}`}
           >
-            <input
-              value={artPrompt}
-              onChange={(e) => setArtPrompt(e.target.value)}
-              placeholder="A city in 2100 where buildings float…"
-              aria-label="Describe your picture"
-              className="min-w-0 flex-1 rounded-full border border-white/15 bg-white/7 px-4 py-3 text-sm text-[#F3F1FF] placeholder:text-[#B4B1D6]/75 backdrop-blur-md focus:border-[#2DE2C9] focus:outline-none"
-            />
-            <button
-              type="submit"
-              disabled={isPainting}
-              className="nexa-btn text-sm whitespace-nowrap"
+            <div className="rv">
+              <NexaRobot
+                expression={activeExpression}
+                audioLevel={voice.audioLevel}
+                size="small"
+                onTap={() => voice.toggleListening()}
+              />
+            </div>
+            <h2 className="nexa-h2 rv">Talk to NEXA</h2>
+
+            <div
+              ref={chatScrollRef}
+              aria-live="polite"
+              className="nexa-glass nexa-scroll rv flex h-[min(35dvh,330px)] w-[min(92vw,760px)] flex-col gap-3 overflow-y-auto p-4 sm:p-5 text-left"
             >
-              {isPainting ? "Creating..." : "Create art"}
-            </button>
-          </form>
-
-          <div className="rv flex max-w-[640px] flex-wrap justify-center gap-2">
-            {ART_CHIPS.map((chip) => (
-              <button
-                key={chip}
-                type="button"
-                onClick={() => {
-                  setArtPrompt(chip);
-                  void paintArtwork(chip, true);
-                }}
-                className="cursor-pointer rounded-full border border-white/16 bg-white/7 px-3.5 py-1.5 text-xs sm:text-sm text-[#F3F1FF] transition-colors hover:border-[#2DE2C9]"
-              >
-                {chip}
-              </button>
-            ))}
-          </div>
-        </section>
-
-        {/* 5. KNOWLEDGE EXPLORER */}
-        <section
-          id="know"
-          ref={(el) => {
-            sectionRefs.current.know = el;
-          }}
-          className={`nexa-section ${activeSection === "know" ? "on" : ""}`}
-        >
-          <h2 className="nexa-h2 rv">Knowledge Explorer</h2>
-          <p className="nexa-lead rv">
-            Tap a planet and ask NEXA anything about it.
-          </p>
-
-          <div className="nexa-orbit rv">
-            <div className="nexa-orbit-core">Ask me</div>
-            {ORBIT_PLANETS.map((topic, idx) => (
-              <button
-                key={topic}
-                type="button"
-                style={
-                  {
-                    "--a": `${(idx * 360) / ORBIT_PLANETS.length}deg`,
-                  } as React.CSSProperties
-                }
-                onClick={() => {
-                  scrollToSection("talk");
-                  setTimeout(
-                    () => void handleSendMessage(`Teach me about ${topic}`),
-                    700
-                  );
-                }}
-                className="nexa-planet"
-              >
-                {topic}
-              </button>
-            ))}
-          </div>
-        </section>
-
-        {/* 6. CREATIVITY SPARK */}
-        <section
-          id="create"
-          ref={(el) => {
-            sectionRefs.current.create = el;
-          }}
-          className={`nexa-section ${activeSection === "create" ? "on" : ""}`}
-        >
-          <h2 className="nexa-h2 rv">Creativity Spark</h2>
-          <div className="nexa-glass rv grid min-h-[5.5em] max-w-[22ch] place-items-center px-6 py-5 font-display text-[clamp(1.05rem,3.4vw,1.75rem)] leading-snug text-white">
-            {sparkText}
-          </div>
-          <div className="rv flex flex-wrap items-center justify-center gap-3">
-            <button
-              type="button"
-              onClick={() => setSparkIndex((prev) => prev + 1)}
-              className="nexa-btn"
-            >
-              Spark an idea
-            </button>
-            <button
-              type="button"
-              onClick={handleSparkToArt}
-              disabled={sparkIndex < 0}
-              className="nexa-btn-ghost disabled:opacity-40 disabled:cursor-not-allowed"
-            >
-              Turn it into art
-            </button>
-          </div>
-        </section>
-
-        {/* 7. GALLERY OF IMAGINATION */}
-        <section
-          id="gallery"
-          ref={(el) => {
-            sectionRefs.current.gallery = el;
-          }}
-          className={`nexa-section ${activeSection === "gallery" ? "on" : ""}`}
-        >
-          <h2 className="nexa-h2 rv">Gallery of Imagination</h2>
-          <p className="nexa-lead rv">
-            Everything visitors create today appears here.
-          </p>
-
-          <div className="nexa-scroll rv grid max-h-[48dvh] w-[min(94vw,840px)] grid-cols-[repeat(auto-fill,minmax(160px,1fr))] gap-3 overflow-y-auto p-1">
-            {gallery.length === 0 ? (
-              <div className="col-span-full py-8 text-sm text-[#B4B1D6]">
-                No artwork yet. Create one in ARTIMIND.
-              </div>
-            ) : (
-              gallery.map((art) => (
-                <button
-                  key={art.id}
-                  type="button"
-                  onClick={() => setSelectedArtwork(art)}
-                  className="cursor-pointer group overflow-hidden rounded-2xl border border-white/16 bg-white/5 text-left transition-transform hover:-translate-y-1 hover:border-[#F5B83D]"
+              {messages.map((msg) => (
+                <div
+                  key={msg.id}
+                  className={`nexa-msg-pop max-w-[85%] rounded-[18px] px-4 py-3 text-sm sm:text-base leading-relaxed ${
+                    msg.role === "user"
+                      ? "self-end bg-[#F5B83D]/25 text-[#F3F1FF]"
+                      : "self-start bg-gradient-to-br from-[#2DE2C9]/25 to-[#7B5CFF]/25 text-[#F3F1FF]"
+                  }`}
                 >
-                  <div className="relative aspect-[3/2] w-full">
-                    <Image
-                      src={art.imageUrl}
-                      alt={art.title}
-                      fill
-                      unoptimized
-                      className="object-cover"
-                    />
-                  </div>
-                  <p className="truncate px-2.5 py-1.5 text-xs font-medium text-[#F3F1FF]">
-                    {art.title}
-                  </p>
-                </button>
-              ))
+                  {msg.text}
+                </div>
+              ))}
+              {isThinking && (
+                <div className="self-start rounded-[18px] bg-white/10 px-4 py-2.5 text-sm text-[#2DE2C9] inline-flex items-center gap-1.5">
+                  <Sparkles className="h-4 w-4 animate-spin" />
+                  NEXA is thinking...
+                </div>
+              )}
+            </div>
+
+            <form
+              onSubmit={(e) => {
+                e.preventDefault();
+                void handleSendMessage(chatInput);
+              }}
+              className="rv flex w-[min(92vw,760px)] items-center gap-2.5"
+            >
+              <input
+                value={chatInput}
+                onChange={(e) => setChatInput(e.target.value)}
+                placeholder={
+                  voice.interimTranscript
+                    ? `Listening: "${voice.interimTranscript}"`
+                    : "Type a message, or tap the microphone"
+                }
+                aria-label="Message NEXA"
+                className="min-w-0 flex-1 rounded-full border border-white/16 bg-white/7 px-5 py-3.5 text-sm sm:text-base text-[#F3F1FF] placeholder:text-[#B4B1D6]/75 backdrop-blur-md focus:border-[#2DE2C9] focus:outline-none"
+              />
+              <button
+                type="submit"
+                disabled={!chatInput.trim() || isThinking}
+                className="nexa-btn-ghost text-sm sm:text-base"
+              >
+                Send
+              </button>
+              <button
+                type="button"
+                onClick={voice.toggleListening}
+                aria-label={
+                  voice.isListening ? "Stop listening" : "Speak to NEXA"
+                }
+                className={`nexa-mic ${voice.isListening ? "live" : ""}`}
+              >
+                {voice.isListening ? (
+                  <MicOff className="h-7 w-7 text-white" />
+                ) : (
+                  <Mic className="h-7 w-7 text-white" />
+                )}
+              </button>
+            </form>
+
+            {voice.voiceError ? (
+              <p className="text-sm text-[#FF4D8D]">{voice.voiceError}</p>
+            ) : (
+              <div
+                className={`nexa-wave rv ${
+                  voice.isListening || voice.isSpeaking ? "live" : ""
+                }`}
+                aria-hidden="true"
+              >
+                <i />
+                <i />
+                <i />
+                <i />
+                <i />
+                <i />
+                <i />
+                <i />
+                <i />
+              </div>
             )}
-          </div>
-        </section>
+          </section>
+
+          {/* 3. BOOKS — THE LIBRARY OF IMAGINATION */}
+          <section
+            id="books"
+            className={`nexa-section ${activeSection === "books" ? "on" : ""}`}
+          >
+            <h2 className="nexa-h2 rv">The Library of Imagination</h2>
+            <p className="nexa-lead rv">
+              Pick a shelf. NEXA reads the story aloud while the pictures come
+              alive.
+            </p>
+            <div className="rv flex w-[min(94vw,1120px)] flex-wrap justify-center gap-4 sm:gap-5">
+              {BOOK_SHELVES.map((shelf) => (
+                <button
+                  key={shelf.title}
+                  type="button"
+                  onClick={() => {
+                    if (shelf.action === "story") {
+                      setStoryModal({ open: true, storyId: shelf.storyId });
+                    } else {
+                      goToSection("talk");
+                      setTimeout(
+                        () => void handleSendMessage(shelf.prompt),
+                        650
+                      );
+                    }
+                  }}
+                  className="nexa-book-card nexa-glass"
+                >
+                  <span className="nexa-ico" aria-hidden="true">
+                    {shelf.icon}
+                  </span>
+                  <b className="mt-2.5 mb-1.5 block font-display text-base sm:text-lg text-white">
+                    {shelf.title}
+                  </b>
+                  <span className="text-sm leading-relaxed text-[#B4B1D6]">
+                    {shelf.desc}
+                  </span>
+                </button>
+              ))}
+            </div>
+          </section>
+
+          {/* 4. ARTIMIND */}
+          <section
+            id="art"
+            className={`nexa-section ${activeSection === "art" ? "on" : ""}`}
+          >
+            <h2 className="nexa-h2 rv">ARTIMIND</h2>
+            <p className="nexa-lead rv">
+              Describe a world. Watch it turn into a picture.
+            </p>
+
+            <div className="rv relative w-[min(90vw,620px)] aspect-[3/2]">
+              <canvas
+                ref={artCanvasRef}
+                width={600}
+                height={400}
+                aria-label="Your artwork"
+                className="h-full w-full rounded-[22px] border border-white/16 bg-[#0d1030] shadow-2xl"
+              />
+              {isPainting && (
+                <div className="absolute inset-0 flex items-center justify-center rounded-[22px] bg-[#080A1F]/70 backdrop-blur-sm">
+                  <span className="inline-flex items-center gap-2 font-display text-base text-[#2DE2C9]">
+                    <Sparkles className="h-5 w-5 animate-spin" />
+                    Painting your imagination...
+                  </span>
+                </div>
+              )}
+            </div>
+
+            <form
+              onSubmit={(e) => {
+                e.preventDefault();
+                void paintArtwork(artPrompt, true);
+              }}
+              className="rv flex w-[min(92vw,700px)] flex-wrap sm:flex-nowrap items-center justify-center gap-2.5"
+            >
+              <input
+                value={artPrompt}
+                onChange={(e) => setArtPrompt(e.target.value)}
+                placeholder="A city in 2100 where buildings float…"
+                aria-label="Describe your picture"
+                className="min-w-0 flex-1 rounded-full border border-white/16 bg-white/7 px-5 py-3.5 text-sm sm:text-base text-[#F3F1FF] placeholder:text-[#B4B1D6]/75 backdrop-blur-md focus:border-[#2DE2C9] focus:outline-none"
+              />
+              <button
+                type="submit"
+                disabled={isPainting}
+                className="nexa-btn text-sm sm:text-base whitespace-nowrap"
+              >
+                {isPainting ? "Creating..." : "Create art"}
+              </button>
+            </form>
+
+            <div className="rv flex max-w-[740px] flex-wrap justify-center gap-2.5">
+              {ART_CHIPS.map((chip) => (
+                <button
+                  key={chip}
+                  type="button"
+                  onClick={() => {
+                    setArtPrompt(chip);
+                    void paintArtwork(chip, true);
+                  }}
+                  className="cursor-pointer rounded-full border border-white/16 bg-white/7 px-4 py-2 text-xs sm:text-sm text-[#F3F1FF] transition-colors hover:border-[#2DE2C9]"
+                >
+                  {chip}
+                </button>
+              ))}
+            </div>
+          </section>
+
+          {/* 5. KNOWLEDGE EXPLORER */}
+          <section
+            id="know"
+            className={`nexa-section ${activeSection === "know" ? "on" : ""}`}
+          >
+            <h2 className="nexa-h2 rv">Knowledge Explorer</h2>
+            <p className="nexa-lead rv">
+              Tap a planet and ask NEXA anything about it.
+            </p>
+
+            <div className="nexa-orbit rv">
+              <div className="nexa-orbit-core">Ask me</div>
+              {ORBIT_PLANETS.map((topic, idx) => (
+                <button
+                  key={topic}
+                  type="button"
+                  style={
+                    {
+                      "--a": `${(idx * 360) / ORBIT_PLANETS.length}deg`,
+                    } as React.CSSProperties
+                  }
+                  onClick={() => {
+                    goToSection("talk");
+                    setTimeout(
+                      () => void handleSendMessage(`Teach me about ${topic}`),
+                      700
+                    );
+                  }}
+                  className="nexa-planet"
+                >
+                  {topic}
+                </button>
+              ))}
+            </div>
+          </section>
+
+          {/* 6. CREATIVITY SPARK */}
+          <section
+            id="create"
+            className={`nexa-section ${activeSection === "create" ? "on" : ""}`}
+          >
+            <h2 className="nexa-h2 rv">Creativity Spark</h2>
+            <div className="nexa-glass rv grid min-h-[5.5em] max-w-[26ch] place-items-center px-7 py-6 font-display text-[clamp(1.2rem,3.6vw,2.05rem)] leading-snug text-white">
+              {sparkText}
+            </div>
+            <div className="rv flex flex-wrap items-center justify-center gap-3.5">
+              <button
+                type="button"
+                onClick={() => setSparkIndex((prev) => prev + 1)}
+                className="nexa-btn text-sm sm:text-base"
+              >
+                Spark an idea
+              </button>
+              <button
+                type="button"
+                onClick={handleSparkToArt}
+                disabled={sparkIndex < 0}
+                className="nexa-btn-ghost text-sm sm:text-base disabled:opacity-40 disabled:cursor-not-allowed"
+              >
+                Turn it into art
+              </button>
+            </div>
+          </section>
+
+          {/* 7. GALLERY OF IMAGINATION */}
+          <section
+            id="gallery"
+            className={`nexa-section ${activeSection === "gallery" ? "on" : ""}`}
+          >
+            <h2 className="nexa-h2 rv">Gallery of Imagination</h2>
+            <p className="nexa-lead rv">
+              Everything visitors create today appears here.
+            </p>
+
+            <div className="nexa-scroll rv grid max-h-[52dvh] w-[min(92vw,960px)] grid-cols-[repeat(auto-fill,minmax(190px,1fr))] gap-4 overflow-y-auto p-1">
+              {gallery.length === 0 ? (
+                <div className="col-span-full py-10 text-base text-[#B4B1D6]">
+                  No artwork yet. Create one in ARTIMIND.
+                </div>
+              ) : (
+                gallery.map((art) => (
+                  <button
+                    key={art.id}
+                    type="button"
+                    onClick={() => setSelectedArtwork(art)}
+                    className="cursor-pointer group overflow-hidden rounded-2xl border border-white/16 bg-white/5 text-left transition-transform hover:-translate-y-1 hover:border-[#F5B83D]"
+                  >
+                    <div className="relative aspect-[3/2] w-full">
+                      <Image
+                        src={art.imageUrl}
+                        alt={art.title}
+                        fill
+                        unoptimized
+                        className="object-cover"
+                      />
+                    </div>
+                    <p className="truncate px-3 py-2 text-xs sm:text-sm font-medium text-[#F3F1FF]">
+                      {art.title}
+                    </p>
+                  </button>
+                ))
+              )}
+            </div>
+          </section>
+        </div>
       </main>
 
       {/* Story Comes Alive Modal */}
