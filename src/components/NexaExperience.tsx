@@ -2,7 +2,19 @@
 
 import React, { useCallback, useEffect, useRef, useState } from "react";
 import Image from "next/image";
-import { Download, Mic, MicOff, Sparkles, X } from "lucide-react";
+import {
+  BookOpen,
+  Compass,
+  Download,
+  Home,
+  Images,
+  MessageCircle,
+  Mic,
+  MicOff,
+  Palette,
+  Sparkles,
+  X,
+} from "lucide-react";
 import { GuideDialog } from "@/components/GuideDialog";
 import { NexaRobot } from "@/components/NexaRobot";
 import { ParticleBackdrop } from "@/components/ParticleBackdrop";
@@ -26,14 +38,19 @@ type SectionId =
   | "create"
   | "gallery";
 
-const SECTIONS: Array<{ id: SectionId; name: string; hue: number }> = [
-  { id: "home", name: "Home", hue: 0 },
-  { id: "talk", name: "Talk", hue: 70 },
-  { id: "books", name: "Books", hue: 140 },
-  { id: "art", name: "ARTIMIND", hue: 215 },
-  { id: "know", name: "Knowledge", hue: 290 },
-  { id: "create", name: "Creativity", hue: 330 },
-  { id: "gallery", name: "Gallery", hue: 40 },
+const SECTIONS: Array<{
+  id: SectionId;
+  name: string;
+  hue: number;
+  icon: React.ComponentType<{ className?: string }>;
+}> = [
+  { id: "home", name: "Home", hue: 0, icon: Home },
+  { id: "talk", name: "Talk", hue: 70, icon: MessageCircle },
+  { id: "books", name: "Books", hue: 140, icon: BookOpen },
+  { id: "art", name: "ARTIMIND", hue: 215, icon: Palette },
+  { id: "know", name: "Knowledge", hue: 290, icon: Compass },
+  { id: "create", name: "Creativity", hue: 330, icon: Sparkles },
+  { id: "gallery", name: "Gallery", hue: 40, icon: Images },
 ];
 
 const BOOK_SHELVES = [
@@ -609,7 +626,7 @@ export function NexaExperience() {
         onGoHome={() => goToSection("home")}
       />
 
-      {/* Right Side Vertical Dots — Sole Page Navigator */}
+      {/* Right Side Vertical Dots (with tactile resistance) */}
       <nav className="nexa-dots" aria-label="Page navigation">
         {SECTIONS.map((s) => {
           const isOn = activeSection === s.id;
@@ -623,6 +640,35 @@ export function NexaExperience() {
               onClick={() => goToSection(s.id)}
               className={isOn ? "on" : ""}
             />
+          );
+        })}
+      </nav>
+
+      {/* Compact Translucent Icon Bottom Nav Bar */}
+      <nav
+        aria-label="Quick section switcher"
+        className="fixed bottom-[calc(10px+env(safe-area-inset-bottom,0px))] left-1/2 z-25 flex max-w-[calc(100vw-1.5rem)] -translate-x-1/2 items-center gap-0.5 sm:gap-1 rounded-xl border border-white/14 bg-white/5 p-1 backdrop-blur-md"
+      >
+        {SECTIONS.map((s) => {
+          const Icon = s.icon;
+          const isOn = activeSection === s.id;
+          return (
+            <button
+              key={s.id}
+              type="button"
+              title={s.name}
+              aria-label={s.name}
+              aria-current={isOn ? "page" : undefined}
+              onClick={() => goToSection(s.id)}
+              className={`cursor-pointer inline-flex items-center gap-1.5 rounded-lg px-2.5 py-1.5 text-[11px] font-semibold transition-all ${
+                isOn
+                  ? "border border-white/25 bg-gradient-to-r from-[#2DE2C9]/28 via-[#F5B83D]/22 to-[#FF4D8D]/28 text-white shadow-[0_0_14px_rgba(45,226,201,0.2)]"
+                  : "border border-transparent bg-transparent text-[#B4B1D6] hover:bg-white/8 hover:text-white"
+              }`}
+            >
+              <Icon className="h-3.5 w-3.5 shrink-0" />
+              <span className="hidden md:inline">{s.name}</span>
+            </button>
           );
         })}
       </nav>
@@ -685,7 +731,7 @@ export function NexaExperience() {
             <div
               ref={chatScrollRef}
               aria-live="polite"
-              className="nexa-glass nexa-scroll rv flex h-[min(35dvh,330px)] w-[min(92vw,760px)] flex-col gap-3 overflow-y-auto p-4 sm:p-5 text-left"
+              className="nexa-glass nexa-scroll rv flex h-[min(32dvh,290px)] w-full max-w-[740px] flex-col gap-3 overflow-y-auto p-4 sm:p-5 text-left"
             >
               {messages.map((msg) => (
                 <div
@@ -712,7 +758,7 @@ export function NexaExperience() {
                 e.preventDefault();
                 void handleSendMessage(chatInput);
               }}
-              className="rv flex w-[min(92vw,760px)] items-center gap-2.5"
+              className="rv flex w-full max-w-[740px] items-center gap-2"
             >
               <input
                 value={chatInput}
@@ -780,7 +826,7 @@ export function NexaExperience() {
               Pick a shelf. Feel the story behind every page as NEXA brings
               words and pictures alive.
             </p>
-            <div className="nexa-scroll rv grid max-h-[66dvh] w-[min(94vw,1180px)] grid-cols-1 gap-4 overflow-y-auto p-1 sm:grid-cols-2 lg:grid-cols-4">
+            <div className="nexa-scroll rv grid max-h-[58dvh] w-full max-w-[1140px] grid-cols-1 gap-3.5 overflow-y-auto p-1 sm:grid-cols-2 lg:grid-cols-4">
               {BOOK_SHELVES.map((shelf) => (
                 <button
                   key={shelf.title}
@@ -838,7 +884,7 @@ export function NexaExperience() {
               Describe a world. Watch it turn into a picture.
             </p>
 
-            <div className="rv relative w-[min(90vw,620px)] aspect-[3/2]">
+            <div className="rv relative w-full max-w-[min(100%,540px,54dvh)] aspect-[3/2]">
               <canvas
                 ref={artCanvasRef}
                 width={600}
@@ -861,14 +907,14 @@ export function NexaExperience() {
                 e.preventDefault();
                 void paintArtwork(artPrompt, true);
               }}
-              className="rv flex w-[min(92vw,700px)] flex-wrap sm:flex-nowrap items-center justify-center gap-2.5"
+              className="rv flex w-full max-w-[660px] flex-wrap sm:flex-nowrap items-center justify-center gap-2"
             >
               <input
                 value={artPrompt}
                 onChange={(e) => setArtPrompt(e.target.value)}
                 placeholder="A city in 2100 where buildings float…"
                 aria-label="Describe your picture"
-                className="min-w-0 flex-1 rounded-full border border-white/16 bg-white/7 px-5 py-3.5 text-sm sm:text-base text-[#F3F1FF] placeholder:text-[#B4B1D6]/75 backdrop-blur-md focus:border-[#2DE2C9] focus:outline-none"
+                className="min-w-0 flex-1 rounded-full border border-white/16 bg-white/7 px-5 py-3 text-sm sm:text-base text-[#F3F1FF] placeholder:text-[#B4B1D6]/75 backdrop-blur-md focus:border-[#2DE2C9] focus:outline-none"
               />
               <button
                 type="submit"
@@ -879,7 +925,7 @@ export function NexaExperience() {
               </button>
             </form>
 
-            <div className="rv flex max-w-[740px] flex-wrap justify-center gap-2.5">
+            <div className="rv flex w-full max-w-[700px] flex-wrap justify-center gap-2">
               {ART_CHIPS.map((chip) => (
                 <button
                   key={chip}
@@ -970,7 +1016,7 @@ export function NexaExperience() {
               Everything visitors create today appears here.
             </p>
 
-            <div className="nexa-scroll rv grid max-h-[52dvh] w-[min(92vw,960px)] grid-cols-[repeat(auto-fill,minmax(190px,1fr))] gap-4 overflow-y-auto p-1">
+            <div className="nexa-scroll rv grid max-h-[50dvh] w-full max-w-[960px] grid-cols-[repeat(auto-fill,minmax(175px,1fr))] gap-4 overflow-y-auto p-1">
               {gallery.length === 0 ? (
                 <div className="col-span-full py-10 text-base text-[#B4B1D6]">
                   No artwork yet. Create one in ARTIMIND.

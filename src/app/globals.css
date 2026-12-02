@@ -21,6 +21,8 @@
 
 html,
 body {
+  width: 100%;
+  max-width: 100%;
   height: 100%;
   margin: 0;
   background: var(--ink);
@@ -85,10 +87,12 @@ body {
   }
 }
 
-/* Full-screen controlled page deck (no scrollbar, tactile resistance) */
+/* Full-screen controlled page deck (no scrollbar, exact viewport fit) */
 .nexa-snap {
   position: relative;
   z-index: 1;
+  width: 100%;
+  max-width: 100vw;
   height: 100dvh;
   overflow: hidden;
   touch-action: pan-x;
@@ -102,14 +106,18 @@ body {
 }
 
 .nexa-section {
+  width: 100%;
+  max-width: 100%;
   height: 100dvh;
   min-height: 100dvh;
+  max-height: 100dvh;
+  overflow: hidden;
   display: flex;
   flex-direction: column;
   align-items: center;
   justify-content: center;
-  gap: 1.15rem;
-  padding: 4.5rem 2.6rem 2.5rem;
+  gap: 0.9rem;
+  padding: 4.2rem 2.8rem 4.6rem 1.25rem;
   text-align: center;
   position: relative;
 }
@@ -491,9 +499,9 @@ body {
 /* Knowledge Explorer Orbiting Planets */
 .nexa-orbit {
   position: relative;
-  width: min(84vw, 410px);
+  width: min(74vw, 370px, 44dvh);
   aspect-ratio: 1;
-  margin: 0.6rem 0;
+  margin: 0.4rem 0;
 }
 
 .nexa-orbit-core {
@@ -503,7 +511,7 @@ body {
   display: grid;
   place-items: center;
   font-family: var(--font-display);
-  font-size: 1rem;
+  font-size: clamp(0.8rem, 2vw, 1rem);
   font-weight: 700;
   background: radial-gradient(circle, var(--violet), transparent 72%);
   border: 1px solid rgba(123, 92, 255, 0.45);
@@ -520,20 +528,21 @@ body {
   position: absolute;
   left: 50%;
   top: 50%;
-  margin: -42px 0 0 -42px;
-  width: 84px;
-  height: 84px;
+  width: clamp(58px, 15vw, 78px);
+  height: clamp(58px, 15vw, 78px);
+  margin: calc(clamp(58px, 15vw, 78px) / -2) 0 0
+    calc(clamp(58px, 15vw, 78px) / -2);
   border-radius: 50%;
   display: grid;
   place-items: center;
-  font-size: 0.8rem;
+  font-size: clamp(0.65rem, 1.6vw, 0.78rem);
   font-weight: 600;
   border: 1px solid var(--line);
   background: rgba(8, 10, 31, 0.82);
   color: var(--text);
   cursor: pointer;
   animation: nexa-orb 36s linear infinite;
-  --r: min(35vw, 174px);
+  --r: min(29vw, 148px, 17dvh);
   transition: border-color 0.25s, background-color 0.25s;
 }
 
@@ -634,19 +643,20 @@ dialog::backdrop {
 
 @media (max-width: 700px) {
   .nexa-dots {
-    right: 8px;
-    gap: 12px;
+    right: 6px;
+    gap: 10px;
   }
   .nexa-dots button {
-    width: 11px;
-    height: 11px;
+    width: 10px;
+    height: 10px;
   }
   .nexa-section {
-    padding: 4.2rem 2.1rem 1.8rem 1.1rem;
+    padding: 3.9rem 2rem 4.3rem 0.9rem;
+    gap: 0.75rem;
   }
   .nexa-mic {
-    width: 58px;
-    height: 58px;
+    width: 54px;
+    height: 54px;
   }
 }
 
