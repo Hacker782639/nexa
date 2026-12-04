@@ -29,7 +29,8 @@ import { ParticleBackdrop } from "@/components/ParticleBackdrop";
 import { StoryDialog } from "@/components/StoryDialog";
 import { TopBar } from "@/components/TopBar";
 import { useNexaVoice } from "@/hooks/useNexaVoice";
-import { runDemoCompanionTurn } from "@/lib/demo-engine";
+import { useNexaLiveVoice } from "@/hooks/useNexaLiveVoice";
+import { buildNexaSystemInstruction } from "@/lib/nexa-persona";
 import {
   getGalleryServerSnapshot,
   getGallerySnapshot,
@@ -141,23 +142,12 @@ const TALK_GREETING: Record<NexaLanguage, string> = {
   ha: "Sannu da zuwa Kwabafest! Sunana NEXA. Menene sunanka?",
 };
 
-function rngHash(seedText: string) {
-  let h = 2166136261;
-  for (let i = 0; i < seedText.length; i += 1) {
-    h = Math.imul(h ^ seedText.charCodeAt(i), 16777619);
-  }
-  return () => {
-    h = Math.imul(h ^ (h >>> 15), 2246822507) >>> 0;
-    return h / 4294967296;
-  };
-}
 
 export function NexaExperience() {
   const [activeSection, setActiveSection] = useState<NexaSectionId>("home");
   const [expression, setExpression] = useState<NexaExpression>("welcoming");
   const [visitorName, setVisitorName] = useState<string | null>(null);
   const [language, setLanguage] = useState<NexaLanguage>("en");
-  const [interactionId, setInteractionId] = useState<string | null>(null);
   const [messages, setMessages] = useState<NexaMessage[]>([]);
   const [chatInput, setChatInput] = useState("");
   const [isThinking, setIsThinking] = useState(false);
@@ -210,7 +200,7 @@ export function NexaExperience() {
     lastActivityRef.current = Date.now();
   }, []);
 
-  // Check Gemini backend availability
+  // Check ARTIMIND Gemini image backend availability
   useEffect(() => {
     let active = true;
     fetch("/api/health")
@@ -226,13 +216,22 @@ export function NexaExperience() {
     };
   }, []);
 
-  const voice = useNexaVoice({
+  const [chatMode, setChatMode] = useState<"voice" | "text">("voice");
+
+const voice = useNexaVoice({
     onTranscript: (spokenText) => {
       handleSendRef.current(spokenText);
     },
   });
 
-  const activeExpression: NexaExpression = voice.isListening
+  const liveVoice = useNexaLiveVoice({
+  systemInstruction: buildNexaSystemInstruction({
+    visitorName,
+    language,
+  }),
+});
+
+const activeExpression: NexaExpression = voice.isListening
     ? "listening"
     : isThinking
       ? "thinking"
@@ -293,122 +292,74 @@ export function NexaExperience() {
     }
   }, [selectedArtwork]);
 
-  // Procedural Canvas Artimind painter (supports Live Gemini Image drawing)
+  // ARTIMIND uses real Gemini-generated images only.
   const paintArtwork = useCallback(
     async (customPrompt?: string, addToGallery = true) => {
       const promptText =
         (customPrompt ?? artPrompt).trim() || "a world of imagination";
       const canvas = artCanvasRef.current;
-      if (!canvas) return;
-      const ctx = canvas.getContext("2d");
-      if (!ctx) return;
+      if (!canvas || isPainting) return;
 
       lastActivityRef.current = Date.now();
-      setHasCreatedArt(true);
       setIsPainting(true);
       setExpression("imagining");
 
-      let finalImageUrl = "";
-
-      if (liveAvailable) {
-        try {
-          const res = await fetch("/api/artimind", {
-            method: "POST",
-            headers: { "Content-Type": "application/json" },
-            body: JSON.stringify({ prompt: promptText, style: artStyle }),
-          });
-          const data = (await res.json()) as {
-            demoFallback?: boolean;
-            imageUrl?: string;
-          };
-          if (!data.demoFallback && data.imageUrl) {
-            finalImageUrl = data.imageUrl;
-            await new Promise<void>((resolve) => {
-              const img = new window.Image();
-              img.onload = () => {
-                ctx.clearRect(0, 0, canvas.width, canvas.height);
-                ctx.drawImage(img, 0, 0, canvas.width, canvas.height);
-                resolve();
-              };
-              img.onerror = () => resolve();
-              img.src = data.imageUrl!;
-            });
-          }
-        } catch {
-          // Fallback to procedural canvas below
-        }
-      }
-
-      if (!finalImageUrl) {
-        const r = rngHash(`${artStyle}:${promptText}`);
-        const w = canvas.width;
-        const h = canvas.height;
-        const styleHueOffset =
-          artStyle === "Poem-to-Art"
-            ? 280
-            : artStyle === "Ankara Pop-Art"
-              ? 24
-              : artStyle === "Storybook"
-                ? 195
-                : 165;
-        const hue = (styleHueOffset + r() * 140) % 360;
-
-        const bgGrad = ctx.createLinearGradient(0, 0, 0, h);
-        bgGrad.addColorStop(0, `hsl(${hue}, 70%, 16%)`);
-        bgGrad.addColorStop(1, `hsl(${hue + 60}, 80%, 42%)`);
-        ctx.fillStyle = bgGrad;
-        ctx.fillRect(0, 0, w, h);
-
-        for (let i = 0; i < 95; i += 1) {
-          ctx.fillStyle = `rgba(255,255,255,${r() * 0.85})`;
-          ctx.fillRect(r() * w, r() * h * 0.65, 1.8, 1.8);
-        }
-
-        for (let i = 0; i < 7; i += 1) {
-          const x = r() * w;
-          const y = r() * h * 0.6;
-          const rad = 32 + r() * 75;
-          const orbGrad = ctx.createRadialGradient(x, y, 0, x, y, rad);
-          orbGrad.addColorStop(0, `hsla(${hue + r() * 160}, 90%, 66%, 0.8)`);
-          orbGrad.addColorStop(1, "transparent");
-          ctx.fillStyle = orbGrad;
-          ctx.fillRect(x - rad, y - rad, rad * 2, rad * 2);
-        }
-
-        for (let i = 0; i < 12; i += 1) {
-          const x = i * 55 + r() * 20;
-          const bh = 42 + r() * 155;
-          ctx.fillStyle = `hsla(${hue + 200}, 60%, ${10 + r() * 15}%, 0.92)`;
-          ctx.fillRect(x, h - bh, 38, bh);
-        }
-
-        ctx.fillStyle = "rgba(255,255,255,0.88)";
-        ctx.font = "600 18px sans-serif";
-        ctx.fillText(promptText.slice(0, 48), 18, h - 16);
-
-        finalImageUrl = canvas.toDataURL("image/png");
-      }
-
-      if (addToGallery && finalImageUrl) {
-        saveGalleryArtwork({
-          id: `art-${Date.now()}`,
-          title:
-            promptText.length > 42
-              ? `${promptText.slice(0, 42)}…`
-              : promptText,
-          prompt: promptText,
-          style: liveAvailable ? `${artStyle} • Gemini` : artStyle,
-          creatorName: visitorName ?? "Kwabafest Visitor",
-          imageUrl: finalImageUrl,
-          createdAt: Date.now(),
+      try {
+        const res = await fetch("/api/artimind", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ prompt: promptText, style: artStyle }),
         });
-      }
 
-      setIsPainting(false);
-      setExpression("happy");
-      setTimeout(() => setExpression("idle"), 2400);
+        const data = (await res.json()) as {
+          imageUrl?: string;
+          error?: string;
+        };
+
+        if (!res.ok || !data.imageUrl) {
+          throw new Error(data.error || "ARTIMIND could not create the image.");
+        }
+
+        const imageUrl = data.imageUrl;
+        const image = new window.Image();
+
+        await new Promise<void>((resolve, reject) => {
+          image.onload = () => resolve();
+          image.onerror = () => reject(new Error("The generated image could not be displayed."));
+          image.src = imageUrl;
+        });
+
+        const ctx = canvas.getContext("2d");
+        if (!ctx) throw new Error("Your browser could not open the artwork canvas.");
+
+        ctx.clearRect(0, 0, canvas.width, canvas.height);
+        ctx.drawImage(image, 0, 0, canvas.width, canvas.height);
+        setHasCreatedArt(true);
+
+        if (addToGallery) {
+          saveGalleryArtwork({
+            id: `art-${Date.now()}`,
+            title: promptText.length > 42 ? `${promptText.slice(0, 42)}…` : promptText,
+            prompt: promptText,
+            style: `${artStyle} • Gemini`,
+            creatorName: visitorName ?? "Kwabafest Visitor",
+            imageUrl,
+            createdAt: Date.now(),
+          });
+        }
+
+        setExpression("happy");
+        setTimeout(() => setExpression("idle"), 2400);
+      } catch (error) {
+        console.error("ARTIMIND:", error);
+        const message = error instanceof Error ? error.message : "Image generation failed.";
+        window.alert(message);
+        setExpression("idle");
+      } finally {
+        setIsPainting(false);
+      }
     },
-    [artPrompt, artStyle, liveAvailable, visitorName]
+    [artPrompt, artStyle, isPainting, visitorName]
   );
 
   const handleSendMessage = useCallback(
@@ -425,14 +376,6 @@ export function NexaExperience() {
         text: clean,
         timestamp: Date.now(),
       };
-
-      const lastNexa = [...messages].reverse().find((m) => m.role === "nexa");
-      const justAskedName = Boolean(
-        lastNexa?.text.toLowerCase().includes("what’s your name") ||
-          lastNexa?.text.toLowerCase().includes("what's your name") ||
-          lastNexa?.text.toLowerCase().includes("orúkọ rẹ") ||
-          lastNexa?.text.toLowerCase().includes("sunanka")
-      );
 
       setMessages((prev) => [...prev, userMsg]);
       setChatInput("");
@@ -452,48 +395,28 @@ export function NexaExperience() {
           body: JSON.stringify({
             message: clean,
             visitorName,
-            interactionId,
             language,
+            history: messages.slice(-12).map(({ role, text }) => ({ role, text })),
           }),
         });
         const data = (await res.json()) as {
-          demoFallback?: boolean;
           text?: string;
-          interactionId?: string;
+          error?: string;
           detectedName?: string | null;
         };
 
-        if (!data.demoFallback && data.text) {
-          replyText = data.text;
-          if (data.interactionId) setInteractionId(data.interactionId);
-          const found = data.detectedName ?? extractVisitorName(clean);
-          if (found) nextName = found;
-        } else {
-          await new Promise((r) => setTimeout(r, 420));
-          const demo = runDemoCompanionTurn({
-            input: clean,
-            visitorName,
-            justAskedName,
-            language,
-          });
-          replyText = demo.text;
-          nextExpr = demo.expression;
-          suggestedSection = demo.suggestedSection;
-          actionLabel = demo.actionLabel;
-          if (demo.detectedName) nextName = demo.detectedName;
+        if (!res.ok || !data.text) {
+          throw new Error(data.error || "NEXA couldn't reply. Please try again.");
         }
-      } catch {
-        const demo = runDemoCompanionTurn({
-          input: clean,
-          visitorName,
-          justAskedName,
-          language,
-        });
-        replyText = demo.text;
-        nextExpr = demo.expression;
-        suggestedSection = demo.suggestedSection;
-        actionLabel = demo.actionLabel;
-        if (demo.detectedName) nextName = demo.detectedName;
+
+        replyText = data.text;
+        const found = data.detectedName ?? extractVisitorName(clean);
+        if (found) nextName = found;
+      } catch (error) {
+        console.error("NEXA chat:", error);
+        replyText = error instanceof Error
+          ? error.message
+          : "NEXA couldn't reply just now. Please try again.";
       }
 
       if (nextName !== visitorName) {
@@ -518,7 +441,7 @@ export function NexaExperience() {
         onEnd: () => setExpression("idle"),
       });
     },
-    [interactionId, isThinking, language, messages, visitorName, voice]
+    [isThinking, language, messages, visitorName, voice]
   );
 
   useEffect(() => {
@@ -553,7 +476,6 @@ export function NexaExperience() {
     voice.stopListening();
     setVisitorName(null);
     setLanguage("en");
-    setInteractionId(null);
     setMessages([]);
     setHasCreatedArt(false);
     greetedRef.current = false;
@@ -825,102 +747,137 @@ export function NexaExperience() {
             </div>
             <h2 className="nexa-h2 rv">Talk to NEXA</h2>
 
-            <div
-              ref={chatScrollRef}
-              aria-live="polite"
-              className="nexa-glass nexa-scroll rv flex flex-1 min-h-[120px] max-h-[min(32dvh,290px)] w-full max-w-[740px] flex-col gap-3 overflow-y-auto p-3.5 sm:p-5 text-left"
-            >
-              {messages.map((msg) => (
-                <div
-                  key={msg.id}
-                  className={`nexa-msg-pop max-w-[85%] rounded-[18px] px-4 py-3 text-sm sm:text-base leading-relaxed ${
-                    msg.role === "user"
-                      ? "self-end bg-[#F5B83D]/25 text-[#F3F1FF]"
-                      : "self-start bg-gradient-to-br from-[#2DE2C9]/25 to-[#7B5CFF]/25 text-[#F3F1FF]"
-                  }`}
-                >
-                  <p>{msg.text}</p>
-                  {msg.role === "nexa" && msg.suggestedSection && (
-                    <button
-                      type="button"
-                      onClick={() => goToSection(msg.suggestedSection!)}
-                      className="cursor-pointer mt-2 inline-flex items-center gap-1 rounded-md border border-white/20 bg-white/10 px-2.5 py-1 text-xs font-semibold text-[#2DE2C9] hover:border-[#2DE2C9] hover:bg-[#2DE2C9]/20 transition-colors"
-                    >
-                      <span>{msg.actionLabel ?? "Explore"}</span>
-                      <ArrowRight className="h-3.5 w-3.5" />
-                    </button>
-                  )}
-                </div>
-              ))}
-              {isThinking && (
-                <div className="self-start rounded-[18px] bg-white/10 px-4 py-2.5 text-sm text-[#2DE2C9] inline-flex items-center gap-1.5">
-                  <Sparkles className="h-4 w-4 animate-spin" />
-                  NEXA is thinking...
-                </div>
-              )}
-            </div>
-
-            <form
-              onSubmit={(e) => {
-                e.preventDefault();
-                void handleSendMessage(chatInput);
-              }}
-              className="rv flex w-full max-w-[740px] items-center gap-2"
-            >
-              <input
-                value={chatInput}
-                onChange={(e) => setChatInput(e.target.value)}
-                placeholder={
-                  voice.interimTranscript
-                    ? `Listening: "${voice.interimTranscript}"`
-                    : "Type a message, or tap the microphone"
-                }
-                aria-label="Message NEXA"
-                className="min-w-0 flex-1 rounded-full border border-white/16 bg-white/7 px-5 py-3.5 text-sm sm:text-base text-[#F3F1FF] placeholder:text-[#B4B1D6]/75 backdrop-blur-md focus:border-[#2DE2C9] focus:outline-none"
-              />
-              <button
-                type="submit"
-                disabled={!chatInput.trim() || isThinking}
-                className="nexa-btn-ghost text-sm sm:text-base"
-              >
-                Send
-              </button>
+            
+          <section className="flex w-full flex-col items-center gap-3">
+            <div className="flex items-center justify-center gap-2 text-sm">
               <button
                 type="button"
-                onClick={voice.toggleListening}
-                aria-label={
-                  voice.isListening ? "Stop listening" : "Speak to NEXA"
-                }
-                className={`nexa-mic ${voice.isListening ? "live" : ""}`}
-              >
-                {voice.isListening ? (
-                  <MicOff className="h-7 w-7 text-white" />
-                ) : (
-                  <Mic className="h-7 w-7 text-white" />
-                )}
-              </button>
-            </form>
-
-            {voice.voiceError ? (
-              <p className="text-sm text-[#FF4D8D]">{voice.voiceError}</p>
-            ) : (
-              <div
-                className={`nexa-wave rv ${
-                  voice.isListening || voice.isSpeaking ? "live" : ""
+                onClick={() => {
+                  void liveVoice.stopListening();
+                  setChatMode("voice");
+                }}
+                className={`rounded-full px-4 py-2 transition ${
+                  chatMode === "voice"
+                    ? "bg-white text-black"
+                    : "border border-white/20 text-white/70"
                 }`}
-                aria-hidden="true"
               >
-                <i />
-                <i />
-                <i />
-                <i />
-                <i />
-                <i />
-                <i />
-                <i />
-                <i />
+                Voice chat
+              </button>
+              <span className="text-white/40">|</span>
+              <button
+                type="button"
+                onClick={() => {
+                  void liveVoice.stopListening();
+                  setChatMode("text");
+                }}
+                className={`rounded-full px-4 py-2 transition ${
+                  chatMode === "text"
+                    ? "bg-white text-black"
+                    : "border border-white/20 text-white/70"
+                }`}
+              >
+                Text chat
+              </button>
+            </div>
+
+            {chatMode === "voice" ? (
+              <div className="flex w-full max-w-[740px] flex-col items-center gap-5 py-8 text-center">
+                <div className={`nexa-wave ${liveVoice.isListening || liveVoice.isSpeaking ? "live" : ""}`}>
+                  <i />
+                  <i />
+                  <i />
+                  <i />
+                  <i />
+                </div>
+
+                <p className="text-sm text-white/70" aria-live="polite">
+                  {liveVoice.voiceError
+                    ? liveVoice.voiceError
+                    : liveVoice.isSpeaking
+                      ? "NEXA is speaking..."
+                      : liveVoice.isListening
+                        ? "Listening — speak naturally"
+                        : "Start a voice conversation with NEXA"}
+                </p>
+
+                <button
+                  type="button"
+                  onClick={() => void liveVoice.toggleListening()}
+                  className={`flex h-16 w-16 items-center justify-center rounded-full transition ${
+                    liveVoice.isListening
+                      ? "bg-red-500 text-white"
+                      : "bg-white text-black"
+                  }`}
+                  aria-label={liveVoice.isListening ? "End voice chat" : "Start voice chat"}
+                >
+                  {liveVoice.isListening ? <MicOff size={25} /> : <Mic size={25} />}
+                </button>
+
+                <p className="max-w-sm text-xs text-white/45">
+                  Voice conversations are handled live. Your spoken conversation is not displayed as text messages here.
+                </p>
               </div>
+            ) : (
+              <>
+                <div
+                  ref={chatScrollRef}
+                  aria-live="polite"
+                  className="nexa-glass nexa-scroll rv flex min-h-[120px] max-h-[min(32dvh,290px)] w-full max-w-[740px] flex-1 flex-col gap-3 overflow-y-auto p-3.5 text-left sm:p-5"
+                >
+                  {messages.map((msg) => (
+                    <div
+                      key={msg.id}
+                      className={`max-w-[90%] rounded-2xl px-4 py-3 ${
+                        msg.role === "user"
+                          ? "ml-auto bg-white/15 text-white"
+                          : "mr-auto bg-white/5 text-white"
+                      }`}
+                    >
+                      <p className="whitespace-pre-wrap text-sm leading-relaxed">
+                        {msg.text}
+                      </p>
+                      {msg.role === "nexa" && msg.suggestedSection && (
+                        <button
+                          type="button"
+                          onClick={() => setActiveSection(msg.suggestedSection!)}
+                          className="mt-2 text-xs underline"
+                        >
+                          {msg.actionLabel || "Explore this"}
+                        </button>
+                      )}
+                    </div>
+                  ))}
+
+                  {isThinking && (
+                    <p className="text-sm text-white/50">NEXA is thinking...</p>
+                  )}
+                </div>
+
+                <form
+                  onSubmit={(e) => {
+                    e.preventDefault();
+                    void handleSendMessage(chatInput);
+                  }}
+                  className="rv flex w-full max-w-[740px] items-center gap-2"
+                >
+                  <input
+                    value={chatInput}
+                    onChange={(e) => setChatInput(e.target.value)}
+                    placeholder="Message NEXA..."
+                    className="nexa-glass min-w-0 flex-1 rounded-full px-4 py-3 text-sm text-white outline-none"
+                  />
+                  <button
+                    type="submit"
+                    disabled={!chatInput.trim() || isThinking}
+                    className="rounded-full bg-white px-5 py-3 text-sm font-medium text-black disabled:opacity-40"
+                  >
+                    Send
+                  </button>
+                </form>
+              </>
             )}
+          </section>
           </section>
 
           {/* 3. BOOKS — THE LIBRARY OF IMAGINATION */}

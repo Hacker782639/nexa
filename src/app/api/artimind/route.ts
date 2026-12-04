@@ -9,8 +9,8 @@ export async function POST(req: Request) {
   const apiKey = process.env.GEMINI_API_KEY?.trim();
   if (!apiKey) {
     return Response.json(
-      { demoFallback: true, reason: "GEMINI_API_KEY not configured" },
-      { status: 200 }
+      { error: "ARTIMIND image generation is not configured yet." },
+      { status: 503 }
     );
   }
 
@@ -18,31 +18,36 @@ export async function POST(req: Request) {
     const body = (await req.json()) as ArtimindRequestBody;
     const rawPrompt = body.prompt?.trim();
     const style = body.style?.trim() || "Afrofuturism";
+
     if (!rawPrompt) {
-      return Response.json({ error: "Prompt is required" }, { status: 400 });
+      return Response.json({ error: "Describe the artwork you want to create." }, { status: 400 });
+    }
+    if (rawPrompt.length > 2500) {
+      return Response.json({ error: "Please keep your art description under 2,500 characters." }, { status: 413 });
     }
 
+    const enhancedPrompt = [
+      "Create one original, exceptionally polished visual artwork.",
+      `Art direction: ${style}.`,
+      `Visitor's idea (preserve its meaning and important details): ${rawPrompt}`,
+      "Use a strong, clear composition, intentional visual hierarchy, rich but balanced color, beautiful lighting, fine textures, depth, and professional illustration quality.",
+      "When suitable to the visitor's idea, incorporate thoughtful African and Nigerian visual inspiration without relying on stereotypes.",
+      "Make the result visually coherent, imaginative, family-friendly, and suitable for a student innovation exhibition.",
+      "Do not add captions, watermarks, signatures, logos, borders, or random text.",
+    ].join("\n\n");
+
     const client = new GoogleGenAI({ apiKey });
-
-    // Step 1: Enrich visitor imagination into a vivid, student-safe visual prompt
-    const enhancer = await client.interactions.create({
-      model: "gemini-3.8-flash",
-      input: `Transform this visitor's imagination or poem into one vivid, family-friendly visual illustration prompt in the "${style}" art style. Keep all core details faithful, enhance lighting, texture, and Africanfuturistic warmth. Output only the final visual prompt in under 70 words:\n\n"${rawPrompt}"`,
-    });
-
-    const enhancedPrompt = enhancer.output_text?.trim() || `${rawPrompt}, ${style} digital illustration`;
-
-    // Step 2: Generate illustration with Gemini 3.1 Flash Image (Nano Banana 2)
-    const imageInteraction = await client.interactions.create({
-      model: "gemini-3.1-flash-image",
+    const result = await client.interactions.create({
+      model: process.env.GEMINI_IMAGE_MODEL?.trim() || "gemini-3.1-flash-image",
       input: enhancedPrompt,
       response_modalities: ["image"],
     });
 
-    const image = imageInteraction.output_image;
+    const image = result.output_image;
     if (!image?.data) {
+      console.error("ARTIMIND returned no image data.");
       return Response.json(
-        { error: "Image model did not return image data." },
+        { error: "The image service did not return an image. Please try a different prompt." },
         { status: 502 }
       );
     }
@@ -56,8 +61,8 @@ export async function POST(req: Request) {
   } catch (err) {
     console.error("NEXA /api/artimind error:", err);
     return Response.json(
-      { error: "Unable to generate artwork right now." },
-      { status: 500 }
+      { error: "ARTIMIND couldn't create that image right now. Please try again." },
+      { status: 502 }
     );
   }
 }
