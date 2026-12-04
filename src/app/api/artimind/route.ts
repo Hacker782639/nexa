@@ -36,7 +36,7 @@ export async function POST(req: Request) {
       "Do not add captions, watermarks, signatures, logos, borders, or random text.",
     ].join("\n\n");
 
-    const client = new GoogleGenAI({ apiKey });
+    const client = new GoogleGenAI({ apiKey, httpOptions: { apiVersion: "v1beta" } });
     const result = await client.interactions.create({
       model: process.env.GEMINI_IMAGE_MODEL?.trim() || "gemini-3.1-flash-image",
       input: enhancedPrompt,
