@@ -186,7 +186,6 @@ export function NexaExperience() {
 
   const greetedRef = useRef(false);
   const lastActivityRef = useRef(0);
-  const handleSendRef = useRef<(text: string) => void>(() => {});
   const wheelAccumRef = useRef(0);
   const navLockUntilRef = useRef(0);
   const touchStartRef = useRef<{
@@ -219,28 +218,26 @@ export function NexaExperience() {
   const [chatMode, setChatMode] = useState<"voice" | "text">("voice");
 
 const voice = useNexaVoice({
-    language,
-    onTranscript: (spokenText) => {
-      handleSendRef.current(spokenText);
-    },
+    language: "en",
+    onTranscript: () => {},
   });
 
   const liveVoice = useNexaLiveVoice({
-  systemInstruction: buildNexaSystemInstruction({
-    visitorName,
-    language,
-  }),
-});
+    systemInstruction: buildNexaSystemInstruction({
+      visitorName,
+      language: "en",
+    }),
+  });
 
-const activeExpression: NexaExpression = voice.isListening
+const activeExpression: NexaExpression = liveVoice.isListening
     ? "listening"
     : isThinking
       ? "thinking"
-      : voice.isSpeaking
-        ? storyModal.open
+      : liveVoice.isSpeaking
+        ? "speaking"
+        : voice.isSpeaking && storyModal.open
           ? "storytelling"
-          : "speaking"
-        : expression;
+          : expression;
 
   const goToSection = useCallback(
     (id: NexaSectionId) => {
@@ -251,7 +248,7 @@ const activeExpression: NexaExpression = voice.isListening
 
       if (id === "talk" && !greetedRef.current) {
         greetedRef.current = true;
-        const greetText = TALK_GREETING[language];
+        const greetText = TALK_GREETING.en;
         setTimeout(() => {
           setMessages((prev) => {
             if (prev.length > 0) return prev;
@@ -265,9 +262,7 @@ const activeExpression: NexaExpression = voice.isListening
               },
             ];
           });
-          voice.speak(greetText, {
-            onEnd: () => setExpression("idle"),
-          });
+
         }, 550);
       }
     },
@@ -438,16 +433,12 @@ const activeExpression: NexaExpression = voice.isListening
       setIsThinking(false);
       setExpression(nextExpr);
 
-      voice.speak(replyText, {
-        onEnd: () => setExpression("idle"),
-      });
+      if (chatMode === "text") {
+        setExpression("idle");
+      }
     },
-    [isThinking, language, messages, visitorName, voice]
+    [chatMode, isThinking, language, messages, visitorName, voice]
   );
-
-  useEffect(() => {
-    handleSendRef.current = handleSendMessage;
-  }, [handleSendMessage]);
 
   const handleSelectLanguage = (nextLang: NexaLanguage) => {
     lastActivityRef.current = Date.now();
@@ -468,7 +459,6 @@ const activeExpression: NexaExpression = voice.isListening
           expression: "happy",
         },
       ]);
-      voice.speak(greet);
     }
   };
 
@@ -597,7 +587,7 @@ const activeExpression: NexaExpression = voice.isListening
         activeSection === "talk"
       ) {
         e.preventDefault();
-        voice.toggleListening();
+        if (chatMode === "voice") void liveVoice.toggleListening();
       } else if (e.key === "ArrowDown" || e.key === "PageDown") {
         e.preventDefault();
         stepSection(1);
@@ -608,7 +598,7 @@ const activeExpression: NexaExpression = voice.isListening
     };
     window.addEventListener("keydown", onKeyDown);
     return () => window.removeEventListener("keydown", onKeyDown);
-  }, [activeSection, stepSection, voice]);
+  }, [activeSection, chatMode, liveVoice, stepSection]);
 
   const activeIdx = SECTIONS.findIndex((s) => s.id === activeSection);
   const activeHue = SECTIONS[activeIdx]?.hue ?? 0;
@@ -741,9 +731,9 @@ const activeExpression: NexaExpression = voice.isListening
             <div className="rv">
               <NexaRobot
                 expression={activeExpression}
-                audioLevel={voice.audioLevel}
+                audioLevel={liveVoice.audioLevel}
                 size="small"
-                onTap={() => voice.toggleListening()}
+                onTap={() => void liveVoice.toggleListening()}
               />
             </div>
             <h2 className="nexa-h2 rv">Talk to NEXA</h2>
