@@ -64,13 +64,7 @@ export function useNexaLiveVoice({ systemInstruction, language }: Options) {
   const activeRef = useRef(false);
 
   const stopPlayback = useCallback(() => {
-    const context = outputContextRef.current;
-    if (context) {
-      void context.close().catch(() => {});
-      outputContextRef.current = null;
-    }
-
-    nextPlayTimeRef.current = 0;
+    nextPlayTimeRef.current = outputContextRef.current?.currentTime ?? 0;
     setIsSpeaking(false);
   }, []);
 
@@ -94,6 +88,11 @@ export function useNexaLiveVoice({ systemInstruction, language }: Options) {
     inputContextRef.current = null;
 
     stopPlayback();
+    const outputContext = outputContextRef.current;
+    if (outputContext) {
+      void outputContext.close().catch(() => {});
+      outputContextRef.current = null;
+    }
     setIsListening(false);
     setAudioLevel(0);
   }, [stopPlayback]);
@@ -105,6 +104,15 @@ export function useNexaLiveVoice({ systemInstruction, language }: Options) {
     setIsListening(true);
 
     try {
+      // Create and resume playback audio directly from the microphone-button gesture.
+      let outputContext = outputContextRef.current;
+      if (!outputContext || outputContext.state === "closed") {
+        outputContext = new AudioContext({ sampleRate: 24000 });
+        outputContextRef.current = outputContext;
+      }
+      await outputContext.resume();
+      nextPlayTimeRef.current = outputContext.currentTime;
+
       const response = await fetch("/api/live-token", {
         method: "POST",
       });
@@ -190,11 +198,15 @@ STRICT NEXA VOICE LANGUAGE POLICY:
               }
 
               let context = outputContextRef.current;
-
               if (!context || context.state === "closed") {
-                context = new AudioContext({ sampleRate: 24000 });
-                outputContextRef.current = context;
-                nextPlayTimeRef.current = context.currentTime;
+                console.error("NEXA Live: playback audio context is unavailable.");
+                setVoiceError("Audio playback is unavailable. Please reconnect.");
+                continue;
+              }
+              if (context.state === "suspended") {
+                void context.resume().catch((error) => {
+                  console.error("NEXA Live audio resume:", error);
+                });
               }
 
               const buffer = context.createBuffer(

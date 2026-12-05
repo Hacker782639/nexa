@@ -115,38 +115,61 @@ export function useNexaVoice({ onTranscript, language }: UseNexaVoiceOptions) {
         return;
       }
 
-      window.speechSynthesis.cancel();
-      const utterance = new SpeechSynthesisUtterance(text);
-      utterance.lang = voiceLocale;
-      utterance.rate = options?.rate ?? 1.02;
-      utterance.pitch = options?.pitch ?? 1.08;
+      const synthesis = window.speechSynthesis;
+      synthesis.cancel();
 
-      const voices = window.speechSynthesis.getVoices();
-      const languagePrefix = language;
-      const preferredVoice =
-        voices.find((v) => v.lang.toLowerCase() === voiceLocale.toLowerCase()) ??
-        voices.find((v) => v.lang.toLowerCase().startsWith(`${languagePrefix}-`)) ??
-        voices.find((v) => v.lang.toLowerCase() === languagePrefix);
-      if (preferredVoice) {
-        utterance.voice = preferredVoice;
+      let finished = false;
+      const finish = () => {
+        if (finished) return;
+        finished = true;
+        setIsSpeaking(false);
+        stopWaveEnvelope();
+        options?.onEnd?.();
+      };
+
+      const speakWhenReady = () => {
+        const utterance = new SpeechSynthesisUtterance(text);
+        const voices = synthesis.getVoices();
+        const prefix = language.toLowerCase();
+        const preferredVoice =
+          voices.find((v) => v.lang.toLowerCase() === voiceLocale.toLowerCase()) ??
+          voices.find((v) => v.lang.toLowerCase().startsWith(`${prefix}-`)) ??
+          voices.find((v) => v.lang.toLowerCase() === prefix) ??
+          voices.find((v) => v.default) ??
+          voices[0];
+
+        utterance.voice = preferredVoice ?? null;
+        utterance.lang = preferredVoice?.lang || voiceLocale || "en-US";
+        utterance.rate = options?.rate ?? 1.02;
+        utterance.pitch = options?.pitch ?? 1.08;
+
+        utterance.onstart = () => {
+          setIsSpeaking(true);
+          startWaveEnvelope();
+        };
+        utterance.onend = finish;
+        utterance.onerror = (event) => {
+          console.error("NEXA speech synthesis:", event.error);
+          finish();
+        };
+
+        synthesis.resume();
+        synthesis.speak(utterance);
+      };
+
+      if (synthesis.getVoices().length) {
+        speakWhenReady();
+      } else {
+        let settled = false;
+        const ready = () => {
+          if (settled) return;
+          settled = true;
+          synthesis.removeEventListener("voiceschanged", ready);
+          speakWhenReady();
+        };
+        synthesis.addEventListener("voiceschanged", ready);
+        window.setTimeout(ready, 1200);
       }
-
-      utterance.onstart = () => {
-        setIsSpeaking(true);
-        startWaveEnvelope();
-      };
-      utterance.onend = () => {
-        setIsSpeaking(false);
-        stopWaveEnvelope();
-        options?.onEnd?.();
-      };
-      utterance.onerror = () => {
-        setIsSpeaking(false);
-        stopWaveEnvelope();
-        options?.onEnd?.();
-      };
-
-      window.speechSynthesis.speak(utterance);
     },
     [isMuted, language, voiceLocale, startWaveEnvelope, stopWaveEnvelope]
   );

@@ -218,7 +218,7 @@ export function NexaExperience() {
   const [chatMode, setChatMode] = useState<"voice" | "text">("voice");
 
 const voice = useNexaVoice({
-    language: "en",
+    language,
     onTranscript: () => {},
   });
 
