@@ -65,7 +65,7 @@ export async function POST(req: Request) {
 
     const endpoint =
       `https://api.cloudflare.com/client/v4/accounts/` +
-      `${encodeURIComponent(accountId)}/ai/run/${encodeURIComponent(model)}`;
+      `${encodeURIComponent(accountId)}/ai/run/${model.split("/").map(encodeURIComponent).join("/")}`;
 
     const response = await fetch(endpoint, {
       method: "POST",
