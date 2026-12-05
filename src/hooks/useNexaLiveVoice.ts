@@ -2,9 +2,11 @@
 
 import { useCallback, useRef, useState } from "react";
 import { GoogleGenAI } from "@google/genai";
+import type { NexaLanguage } from "@/types/nexa";
 
 type Options = {
   systemInstruction: string;
+  language: NexaLanguage;
 };
 
 function floatTo16BitPCM(input: Float32Array): Uint8Array {
@@ -42,7 +44,7 @@ function base64ToBytes(value: string): Uint8Array {
   return bytes;
 }
 
-export function useNexaLiveVoice({ systemInstruction }: Options) {
+export function useNexaLiveVoice({ systemInstruction, language }: Options) {
   const [isListening, setIsListening] = useState(false);
   const [isSpeaking, setIsSpeaking] = useState(false);
   const [isMuted, setIsMuted] = useState(false);
@@ -137,7 +139,27 @@ export function useNexaLiveVoice({ systemInstruction }: Options) {
         model: tokenData.model,
         config: {
           responseModalities: ["AUDIO" as never],
-          systemInstruction,
+          ...(language === "en"
+            ? {
+                speechConfig: {
+                  languageCode: "en-US",
+                  voiceConfig: {
+                    prebuiltVoiceConfig: {
+                      voiceName: "Aoede",
+                    },
+                  },
+                },
+              }
+            : {}),
+          systemInstruction: `${systemInstruction}
+
+STRICT NEXA VOICE LANGUAGE POLICY:
+- The language selected in NEXA's top language selector is the ONLY language you may speak.
+- Selected language: ${language === "yo" ? "Yoruba" : language === "ha" ? "Hausa" : "English"}.
+- Understand visitors who speak other languages when possible, but never copy their language or switch to it.
+- Keep every spoken response, greeting, explanation, and follow-up question in the selected language.
+- If you do not understand the visitor, ask them to repeat in the selected language.
+- Do not let the visitor's spoken language or any other application text setting override the selected language.`,
           sessionResumption: {},
         },
         callbacks: {
@@ -273,7 +295,7 @@ export function useNexaLiveVoice({ systemInstruction }: Options) {
       );
       stopListening();
     }
-  }, [stopListening, stopPlayback, systemInstruction]);
+  }, [stopListening, stopPlayback, systemInstruction, language]);
 
   const toggleListening = useCallback(() => {
     if (activeRef.current) {

@@ -225,8 +225,9 @@ const voice = useNexaVoice({
   const liveVoice = useNexaLiveVoice({
     systemInstruction: buildNexaSystemInstruction({
       visitorName,
-      language: "en",
+      language,
     }),
+    language,
   });
 
 const activeExpression: NexaExpression = liveVoice.isListening
@@ -442,6 +443,7 @@ const activeExpression: NexaExpression = liveVoice.isListening
 
   const handleSelectLanguage = (nextLang: NexaLanguage) => {
     lastActivityRef.current = Date.now();
+    if (nextLang !== language) liveVoice.stopListening();
     setLanguage(nextLang);
     if (nextLang !== "en") {
       const label = nextLang === "yo" ? "Yoruba" : "Hausa";
@@ -465,6 +467,7 @@ const activeExpression: NexaExpression = liveVoice.isListening
   const handleNewVisitor = useCallback(() => {
     voice.stopSpeaking();
     voice.stopListening();
+    liveVoice.stopListening();
     setVisitorName(null);
     setLanguage("en");
     setMessages([]);
@@ -473,7 +476,7 @@ const activeExpression: NexaExpression = liveVoice.isListening
     setExpression("welcoming");
     lastActivityRef.current = Date.now();
     goToSection("home");
-  }, [goToSection, voice]);
+  }, [goToSection, voice, liveVoice.stopListening]);
 
   // Auto-reset kiosk session after 120s of inactivity
   useEffect(() => {
